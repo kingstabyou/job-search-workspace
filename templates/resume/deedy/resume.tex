@@ -1,0 +1,100 @@
+\documentclass[]{resume-openfont}
+
+\pagestyle{fancy}
+\resetHeaderAndFooter
+
+%--------------------------------------------------------------
+% Sample resume for the Modern Deedy template. Everything below is fictional:
+% /onboard and /apply replace it with claims from 01-career-facts
+% (confirmed facts in fact-ledger.md, claimable skills in skills.md).
+% Parse-safe text: no math-font symbols, four-digit years with an ASCII hyphen,
+% acronyms spelled out once (framework/resume-rules.md).
+%--------------------------------------------------------------
+
+% Job heading. Parameters: company, position, location, dates
+\newcommand{\resumeHeading}[4]{\runsubsection{\uppercase{#1}}\descript{ | #2}\hfill\location{#3 | #4}\fakeNewLine}
+
+% Education heading. Parameters: school, degree, location, dates
+\newcommand{\educationHeading}[4]{\runsubsection{#1}\hspace*{\fill}  \location{#3 | #4}\\
+\descript{#2}\fakeNewLine}
+
+% Project sub-heading inside a job. Parameters: title
+\newcommand{\jobProject}[1]{\par\vspace{3pt}\noindent\minorSection{#1}\par\vspace{2pt}}
+
+% Text-font tilde, so parsers keep "about" (a math-font \sim is dropped by some imports)
+\newcommand{\abt}{\textasciitilde}
+
+%--------------------------------------------------------------
+\begin{document}
+
+%--------------------------------------------------------------
+%     Profile
+%--------------------------------------------------------------
+\newcommand{\yourName}{Alex Example}
+\newcommand{\yourEmail}{alex.example@example.com}
+\newcommand{\yourPhone}{+00 000 000 0000}
+\newcommand{\githubUserName}{alex-example}
+\newcommand{\linkedInUserName}{alex-example}
+
+\begin{center}
+    \Huge \scshape \latoRegular{\yourName} \\ \vspace{1pt}
+    \normalsize \upshape Backend Software Engineer \textbar{} Java, Spring Boot, REST APIs \\ \vspace{1pt}
+    \small Example City \textbar{} \href{mailto:\yourEmail}{\underline{\yourEmail}} \textbar{} \yourPhone{} \textbar{}
+    \href{https://www.linkedin.com/in/\linkedInUserName}{\underline{linkedin.com/in/\linkedInUserName}} \textbar{}
+    \href{https://github.com/\githubUserName}{\underline{github.com/\githubUserName}}
+\end{center}
+
+%--------------------------------------------------------------
+%     Experience
+%--------------------------------------------------------------
+\section{Work Experience}
+\sectionsep
+
+\resumeHeading{Northwind Logistics}{Software Engineer}{Example City}{Jan 2022 - Present}
+\jobProject{Shipment Tracking Platform (\abt 2 million parcels a month)}
+\begin{bullets}
+    \item Built a \textbf{Spring Boot} tracking service that merges carrier status feeds into one timeline, so support agents answer delivery questions from one screen instead of four.
+    \item Designed \textbf{REST APIs} for 12 partner warehouses with idempotent updates, which ended duplicate shipment records from retried requests.
+    \item Moved nightly reconciliation from a cron script to a scheduled \textbf{PostgreSQL} job with alerts, cutting a manual morning check from 60 minutes to 5.
+    \item Wrote \textbf{JUnit} and contract tests for the carrier adapters and ran them in \textbf{GitHub Actions} on every pull request.
+\end{bullets}
+\sectionsep
+\jobProject{Developer Tooling}
+\begin{bullets}
+    \item Built a \textbf{Claude Code} skill that drafts pull-request descriptions from the ticket and the diff; adopted by the team.
+    \item Set up the team's local stack with \textbf{Docker Compose}, so a new developer runs all 6 services on day one.
+\end{bullets}
+\sectionsep
+
+\resumeHeading{Contoso Retail}{Junior Developer}{Example City}{Jun 2019 - Dec 2021}
+\begin{bullets}
+    \item Maintained a \textbf{Java} order-export job and fixed its memory leak, so the nightly run finished before stores opened.
+    \item Added input validation and clear error messages to an internal pricing form, ending a weekly support ticket.
+    \item Created 8 \textbf{SQL} reports for the merchandising team and documented how to rerun them.
+\end{bullets}
+\sectionsep
+
+%--------------------------------------------------------------
+%     Skills
+%--------------------------------------------------------------
+\section{Skills}
+\begin{skillList}
+    \singleItem{Languages:}{Java, SQL, Python, Bash}
+    \\
+    \singleItem{Backend:}{Spring Boot, REST APIs, Hibernate}
+    \\
+    \singleItem{Databases:}{PostgreSQL}
+    \\
+    \singleItem{Testing and CI/CD:}{JUnit, GitHub Actions, Docker}
+    \\
+    \singleItem{AI Tooling:}{Claude Code (skills, subagents)}
+\end{skillList}
+
+%--------------------------------------------------------------
+%     Education
+%--------------------------------------------------------------
+\section{Education}
+\sectionsep
+\educationHeading{Example University}{Bachelor of Science in Computer Science}{Example City}{Sep 2015 - May 2019}
+
+\end{document}

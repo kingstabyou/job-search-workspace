@@ -1,0 +1,20 @@
+{
+  "name": "ats-boards-cli",
+  "version": "1.0.0",
+  "description": "CLI for searching one country's jobs on employers' own career boards via the public Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Oracle Recruiting Cloud and Njoyn job-board APIs - zero runtime dependencies.",
+  "type": "module",
+  "main": "src/cli.ts",
+  "bin": {
+    "ats-boards-search": "src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "test": "bun test --timeout 120000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/bun": "1.3.14"
+  }
+}

@@ -1,0 +1,48 @@
+# Personal data. Only each folder's README.md is tracked; everything /onboard,
+# /mock-interview and later stages write into these folders stays local.
+00-inbox/*
+!00-inbox/README.md
+01-career-facts/*
+!01-career-facts/README.md
+02-resume/*
+!02-resume/README.md
+03-applications/*
+!03-applications/README.md
+05-upskilling/*
+!05-upskilling/README.md
+06-interview-prep/*
+!06-interview-prep/README.md
+07-markets/*
+!07-markets/README.md
+
+# Local list of personal terms the privacy check blocks (tools/privacy_check.py)
+.privacy-terms
+
+# Claude Code per-user files
+.claude/settings.local.json
+.claude/projects/
+
+# Resume builds (tools/build_resume.py)
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Bun / Node (each CLI installs its own dev dependencies; lockfiles stay local, as upstream)
+node_modules/
+bun.lock
+
+# The search stage's state and saved postings (personal)
+08-search/*
+!08-search/README.md
+
+# The decision log between sessions (framework/decision-log.md)
+/decision-log.md

@@ -1,0 +1,64 @@
+% !TEX program = lualatex
+% Europass CV (2013 layout) on the CTAN europasscv class, which ships with MiKTeX and TeX Live.
+% FICTIONAL SAMPLE: "Alex Example" is not a real person. /apply copies this to resume-europass.tex
+% and replaces every line with the candidate's confirmed facts.
+\documentclass[english,a4paper,nologo]{europasscv}
+\usepackage[english]{babel}
+
+\ecvname{Alex Example}
+\ecvaddress{Exampletown, Example Region, Exampleland}
+\ecvmobile{+00 000 000 0000}
+\ecvemail{alex.example@example.com}
+\ecvgithubpage{github.com/alex-example}
+\ecvlinkedinpage{linkedin.com/in/alex-example}
+% Optional and country-dependent (common in some markets, discouraged in others; see 07-markets/<cc>/market.md):
+% \ecvdateofbirth{...}
+% \ecvnationality{...}
+% \IfFileExists{photo.jpg}{\ecvpicture[width=3.2cm]{photo.jpg}}{}
+
+\date{}
+
+\begin{document}
+\begin{europasscv}
+
+\ecvpersonalinfo
+
+\ecvbigitem{Position}{Backend Software Engineer}
+\ecvitem{Work authorisation}{Exactly as profile.md records it for this country}
+
+\ecvsection{Work experience}
+
+\ecvtitle{Jan 2022 -- Present}{Software Engineer}
+\ecvitem{}{Northwind Logistics, Exampletown, Exampleland}
+\ecvitem{}{\begin{ecvitemize}
+    \item Built a Java and Spring Boot order API on Apache Kafka, so 40 warehouse teams stopped re-keying orders by hand.
+    \item Cut nightly batch time from 3 hours to 25 minutes by moving stock updates to event streams.
+    \item Introduced contract tests for 12 internal services, catching 30 breaking changes before release in one year.
+\end{ecvitemize}}
+\ecvitem{}{\ecvhighlight{Business or sector}\quad Logistics}
+
+\ecvtitle{Jun 2019 -- Dec 2021}{Junior Developer}
+\ecvitem{}{Contoso Retail, Exampletown, Exampleland}
+\ecvitem{}{\begin{ecvitemize}
+    \item Rebuilt the store-locator API in Python, serving 2 million requests a month with 99.9\% uptime.
+    \item Automated merchandising reports that 15 regional managers had compiled by hand each week.
+\end{ecvitemize}}
+\ecvitem{}{\ecvhighlight{Business or sector}\quad Retail}
+
+\ecvsection{Education and training}
+
+\ecvtitlelevel{2015 -- 2019}{Bachelor of Science in Computer Science}{EQF level 6}
+\ecvitem{}{Example University, Exampletown, Exampleland}
+
+\ecvsection{Personal skills}
+
+\ecvmothertongue{English}
+\ecvlanguageheader
+\ecvlastlanguage{Exampleish}{B2}{B2}{B1}{B1}{B1}
+\ecvlanguagefooter
+
+\ecvblueitem{Programming languages}{Java, Python, SQL}
+\ecvblueitem{Frameworks and tools}{Spring Boot, Apache Kafka, PostgreSQL, Docker, Git}
+
+\end{europasscv}
+\end{document}

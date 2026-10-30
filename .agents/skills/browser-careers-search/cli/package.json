@@ -1,0 +1,22 @@
+{
+  "name": "browser-careers-cli",
+  "version": "1.0.0",
+  "description": "CLI for searching one country's jobs on employers' custom career sites with headless Chrome (Playwright), driven by declarative per-site configs.",
+  "type": "module",
+  "main": "src/cli.ts",
+  "bin": {
+    "browser-careers-search": "src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "test": "bun test --timeout 120000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/bun": "1.3.14"
+  }
+}

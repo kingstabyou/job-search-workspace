@@ -1,0 +1,13 @@
+{
+  "updated": "2026-10-29",
+  "sources": ["Test fixture: one public Ashby board with offices in several countries"],
+  "market": {
+    "country": "GB",
+    "names": ["United Kingdom", "Great Britain", "England", "Scotland", "Wales", "Northern Ireland"],
+    "codes": ["UK", "GBR"],
+    "places": ["London", "Manchester", "Edinburgh", "Glasgow", "Bristol", "Cambridge", "Oxford", "Leeds", "Belfast", "Cardiff"]
+  },
+  "employers": [
+    { "key": "synthesia", "name": "Synthesia", "ats": "ashby", "slug": "synthesia", "tags": ["ai"], "sponsor": null, "source": "test fixture", "verified": true }
+  ]
+}

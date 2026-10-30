@@ -1,0 +1,7 @@
+{
+  "name": "resume-check-pdfjs",
+  "private": true,
+  "description": "pdf.js text extraction the way OpenResume's resume parser reads a PDF (used by tools/resume_check.py)",
+  "type": "module",
+  "dependencies": { "pdfjs-dist": "4.10.38" }
+}

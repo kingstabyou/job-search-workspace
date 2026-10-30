@@ -1,0 +1,61 @@
+{
+  "updated": "2026-10-29",
+  "notes": "Example only: copy to 07-markets/<cc>/sites.json and replace with real, tested entries. Every entry here points at example.com and is disabled. The market block may be left out when 07-markets/<cc>/employers.json has one.",
+  "market": {
+    "country": "GB",
+    "names": ["United Kingdom", "Great Britain", "England", "Scotland", "Wales", "Northern Ireland"],
+    "codes": ["UK", "GBR"],
+    "places": ["London", "Manchester", "Edinburgh", "Glasgow", "Bristol", "Leeds", "Belfast", "Cardiff"]
+  },
+  "sites": [
+    {
+      "key": "example-json",
+      "name": "Example JSON API employer",
+      "careersUrl": "https://careers.example.com/",
+      "strategy": "json-api",
+      "query": "server",
+      "enabled": false,
+      "inCountryOnly": true,
+      "request": { "url": "https://careers.example.com/api/search?q={query}&country=GB&offset={offset}&limit={pageSize}" },
+      "map": { "list": "jobs", "total": "total", "id": "id", "title": "title", "location": ["city", "country"], "date": "postedAt", "url": "path", "urlBase": "https://careers.example.com", "employmentType": "type" },
+      "pagination": { "kind": "offset", "start": 0, "pageSize": 50, "maxPages": 4 },
+      "tags": ["example"],
+      "sponsor": null,
+      "robots": "checked <date>: allowed",
+      "verified": false,
+      "notes": "json-api: the site's own search endpoint answers a plain GET, no tokens"
+    },
+    {
+      "key": "example-intercept",
+      "name": "Example single-page app employer",
+      "careersUrl": "https://jobs.example.org/",
+      "strategy": "intercept",
+      "query": "client",
+      "enabled": false,
+      "pageUrl": "https://jobs.example.org/search",
+      "match": "/api/v\\d+/postings",
+      "map": { "list": "data.items", "id": "id", "title": "name", "location": "location.label", "date": "published", "urlTemplate": "https://jobs.example.org/job/{id}" },
+      "tags": ["example"],
+      "sponsor": { "source": "<public sponsor list>", "period": "<date>" },
+      "robots": "checked <date>: allowed",
+      "verified": false,
+      "notes": "intercept: the page fetches its jobs JSON with a session token, so the browser loads the page and the CLI reads the response"
+    },
+    {
+      "key": "example-dom",
+      "name": "Example server-rendered employer",
+      "careersUrl": "https://www.example.net/careers",
+      "strategy": "dom",
+      "query": "server",
+      "enabled": false,
+      "pageUrl": "https://www.example.net/careers/search?keywords={query}&page={page}",
+      "dom": { "card": "li.job-result", "title": "h3 a", "link": "h3 a@href", "location": ".job-location", "date": "time@datetime", "empty": ".no-results" },
+      "pagination": { "kind": "page", "start": 1, "pageSize": 20, "maxPages": 5 },
+      "tags": ["example"],
+      "sponsor": null,
+      "robots": "checked <date>: allowed",
+      "verified": false,
+      "notes": "dom: jobs are rendered HTML; dom.empty marks a real empty search so it is not reported as a broken site"
+    }
+  ]
+}

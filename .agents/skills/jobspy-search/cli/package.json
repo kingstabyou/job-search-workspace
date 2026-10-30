@@ -1,0 +1,20 @@
+{
+  "name": "jobspy-cli",
+  "version": "1.0.0",
+  "description": "Indeed and Glassdoor search for any country python-jobspy supports, wrapped in the portal-skill CLI contract. Personal use only (Indeed / Glassdoor terms).",
+  "type": "module",
+  "main": "src/cli.ts",
+  "bin": {
+    "jobspy-search": "src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "test": "bun test --timeout 180000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/bun": "1.3.14"
+  }
+}

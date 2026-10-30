@@ -1,0 +1,37 @@
+{
+  "updated": "<YYYY-MM-DD>",
+  "sources": ["<named targets>", "<public sponsor list, with its date>", "<sector leaders: source>"],
+  "market": {
+    "country": "<CC>",
+    "names": ["<other names for the country, incl. the local-language name>"],
+    "codes": ["<non-ISO codes boards use, e.g. UK, GBR>"],
+    "places": ["<regions>", "<target cities>", "<largest cities whose names are not shared abroad>"],
+    "regionCodes": []
+  },
+  "employers": [
+    {
+      "key": "<board slug>",
+      "name": "<Employer name>",
+      "ats": "greenhouse",
+      "slug": "<board slug>",
+      "careersUrl": "<careers page>",
+      "tags": ["<sector>", "<city>"],
+      "aliases": ["<legal names on sponsor lists>"],
+      "sponsor": { "source": "<sponsor list name>", "period": "<date or period>", "detail": "<route, occupation codes>" },
+      "source": "named target",
+      "verified": true,
+      "notes": "robots.txt allows the board paths (checked <date>)"
+    },
+    {
+      "key": "<tenant>",
+      "name": "<Employer on Workday>",
+      "ats": "workday",
+      "workday": { "host": "<tenant>.wd3.myworkdayjobs.com", "tenant": "<tenant>", "site": "<site>" },
+      "tags": [],
+      "sponsor": null,
+      "source": "sector leader",
+      "verified": true,
+      "notes": ""
+    }
+  ]
+}
