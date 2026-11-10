@@ -99,6 +99,30 @@ Then screen with no date window and no read cap, and tag entries `targeted`. Ref
 
 **Decision.** Two failed tests in a row repeat the weak block rather than adding hours.
 
+## Pipeline and hooks (`tools/pipeline.py`, `tools/flow_hook.py`)
+
+**Problem.** The required steps after a resume build (checker, review ledger, screening, best-fit plan) lived in different files, and sessions skipped some of them.
+
+**Design.** One tool holds the step list and reads the files on disk: a report older than the PDF is stale. `run` does the mechanical steps, `next` prints the rest. Hooks in `.claude/settings.json` print `next` after a build and block a stop once while draft steps are open. A step the candidate skips is a line in `flow-waivers.md`, so a skip is a decision, not an accident.
+
+**Decision.** Block a stop only once per open list: a second stop goes through, so the hook can't trap a session.
+
+## Evidence scan and approach graph (`tools/evidence_scan.py`, `tools/approach_graph.py`)
+
+**Problem.** Judging "what's relevant" in one pass hid relevant work: a story that fit a posting on another stack, a skill on file but not on the page.
+
+**Design.** Finding and ranking are separate. An inventory lists every piece of work; the scan reads all of it against a posting or question and reports tiers (direct, provisional, bridge, missing), gates and items left out. The approach graph links outside ideas into those work items with typed edges, so interview prep can follow them (`framework/brain.md`). Both have checks that run after any fact changes.
+
+**Decision.** Truth flows outward only: nothing linked to a fact becomes one.
+
+## Interview prep suite (`tools/question_feed.py`, `tools/sysdesign.py`, `tools/lesson_deck.py`)
+
+**Problem.** Postings show what employers write down, not what interviews probe; and dense recap pages lost a learner who didn't already know the topic.
+
+**Design.** The feed maps every collected question to a shared topic taxonomy and ranks topics by demand x gap. The system design coach and the lesson decks sit on the same taxonomy and ratings. The study material ships in `study/` as general knowledge; everything personal (sources, ratings, logs, links to one's own work) lives in `06-interview-prep/`, and a personal copy of a shipped file wins over it.
+
+**Decision.** Teach before testing: lessons explain one idea per screen with one running example before any card.
+
 ## Decision log (`framework/decision-log.md`)
 
 It was the cheapest component and the one that saved the most time: a session that starts by reading it doesn't re-run a dead end. Keep rows to one line and free of other people's personal data.

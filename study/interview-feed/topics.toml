@@ -1,0 +1,274 @@
+# Interview topic taxonomy: the vocabulary of what gets asked. Shipped with the workspace; general knowledge only.
+#
+# Every question in 06-interview-prep/interview-feed/questions.toml maps to one or more topics here. A topic is one
+# thing an interviewer can probe: "HashMap internals", "idempotency", "chunking strategies". tools/question_feed.py
+# counts demand per topic from the questions, then lines each topic up against what the candidate can back: their own
+# work (the evidence inventory), the study pages they have, and their own rating.
+#
+# To link topics to the candidate's own work, copy this file to 06-interview-prep/interview-feed/topics.toml (the
+# tool prefers that copy) and add `ev`, `core`, `g` and personal `note` fields there, never here.
+#
+#   python tools/question_feed.py check      every id resolves
+#   python tools/question_feed.py classify "<question>"   which topics a new question belongs to
+#   python tools/question_feed.py write      regenerates feed.md
+#
+# Fields per topic (one line each):
+#   id     stable, never reused. Prefix = domain.
+#   d      domain key from [domains] below
+#   n      what the topic is, in the words an interviewer uses
+#   kw     phrases that mean this topic: used to suggest topics for a new question and to find study pages that cover
+#          it. Phrases of 3 letters or fewer match whole words; longer ones match as substrings. Keep them specific.
+#   terms  (optional) technologies as postings spell them. Gives the tier from the evidence inventory (direct,
+#          provisional, bridge, missing) and the share of harvested postings that ask for it.
+#   core   (personal copy only) inventory items that are a real story for exactly this topic.
+#   ev     (personal copy only) inventory items that touch the topic without being the same thing. A candidate to
+#          build a story from, not a claim. Someone else's scenarios and planned projects never count.
+#   g      (personal copy only) gap ID from 05-upskilling/gaps.csv this topic belongs to
+#   note   (optional) what a reader must know before using the topic
+#
+# Interview readiness never changes what the resume may claim. A gap closes only through real work in the fact ledger.
+
+topic = [
+  { id = "conc-race", d = "conc", n = "Race conditions and lost updates", kw = ["race condition", "lost update", "data race", "atomic update"] },
+  { id = "conc-deadlock", d = "conc", n = "Deadlocks: detect, prevent", kw = ["deadlock", "livelock"] },
+  { id = "conc-sync", d = "conc", n = "Synchronization: locks, volatile, atomics, shared mutable state", kw = ["synchronized", "volatile", "reentrantlock", "atomic variable", "shared mutable", "thread-safe", "thread safe", "thread safety"] },
+  { id = "conc-pool", d = "conc", n = "Thread pools, executors and pool exhaustion", kw = ["thread pool", "executorservice", "executor", "forkjoin", "fork/join"] },
+  { id = "conc-async", d = "conc", n = "CompletableFuture and failure handling in async code", kw = ["completablefuture", "asynchronous operation"] },
+  { id = "conc-virtual", d = "conc", n = "Virtual threads vs platform threads (Java 21)", kw = ["virtual thread", "platform thread", "project loom"] },
+  { id = "conc-prodcons", d = "conc", n = "Producer-consumer and blocking queues", kw = ["producer-consumer", "producer consumer", "blockingqueue", "blocking queue"] },
+  { id = "conc-collections", d = "conc", n = "Concurrent collections (ConcurrentHashMap and friends)", kw = ["concurrenthashmap", "copyonwrite", "concurrent collection"] },
+  { id = "java-hashmap", d = "java", n = "HashMap internals, resizing; TreeMap, HashSet", kw = ["hashmap", "treemap", "hashset", "load factor", "collections framework"] },
+  { id = "java-equals", d = "java", n = "equals() and hashCode() contract", kw = ["equals()", "hashcode", "equals and hash"] },
+  { id = "java-iter", d = "java", n = "Fail-fast vs fail-safe iterators", kw = ["fail-fast", "fail fast", "fail-safe", "fail safe", "concurrentmodification"] },
+  { id = "java-immut", d = "java", n = "Immutability; final, finally, finalize", kw = ["immutab", "finalize", "final keyword"] },
+  { id = "java-string", d = "java", n = "String pool; sensitive data (char[] vs String)", kw = ["string pool", "char[]", "intern()"] },
+  { id = "java-oop", d = "java", n = "OOP: encapsulation, abstraction, polymorphism, interfaces vs abstract classes", kw = ["encapsulation", "abstraction", "polymorphism", "abstract class", "default method"] },
+  { id = "java-solid", d = "java", n = "SOLID, design principles, clean architecture", kw = ["solid principle", "solid", "clean architecture", "design principle"] },
+  { id = "java-patterns", d = "java", n = "Design patterns (Strategy, Factory, Singleton...)", kw = ["design pattern", "strategy pattern", "factory pattern", "singleton", "observer pattern"] },
+  { id = "java-jvm", d = "java", n = "JVM memory: heap, stack, metaspace, sizing the JVM", kw = ["jvm memory", "memory allocation", "jvm architecture", "metaspace", "heap size", "java memory management", "memory management"] },
+  { id = "java-gc", d = "java", n = "Garbage collection: types, algorithms, tuning", kw = ["garbage collect", "g1gc", "zgc", "gc"] },
+  { id = "java-classloader", d = "java", n = "ClassLoaders and the class-loading model", kw = ["classloader", "class loader"] },
+  { id = "java-streams", d = "java", n = "Streams and lambdas: grouping, counting, per-group aggregates", kw = ["java streams", "streams api", "collectors", "java 8 program", "using streams"] },
+  { id = "java-modern", d = "java", n = "Java 8 to 21 features; records vs DTOs", kw = ["java records", "java 8 to 21", "java versions", "java 17", "java 21", "sealed class"], terms = ["Java 17"] },
+  { id = "java-generics", d = "java", n = "Generics", kw = ["generics", "generic type"] },
+  { id = "java-exceptions", d = "java", n = "Exceptions: checked vs unchecked, finally, try-with-resources", kw = ["exception handling", "checked exception", "try-with-resources", "finally"] },
+  { id = "dsa-arrays", d = "dsa", n = "Arrays and hashing: lookups, duplicates, missing number, move zeroes", kw = ["two sum", "find duplicate", "missing integer", "move all zeroes", "array iteration", "hash lookup"] },
+  { id = "dsa-strings", d = "dsa", n = "Strings: palindromes, anagrams, prefixes", kw = ["palindrome", "anagram", "longest common prefix", "reverse-add"] },
+  { id = "dsa-linked", d = "dsa", n = "Linked lists", kw = ["linked list"] },
+  { id = "dsa-heap", d = "dsa", n = "Heaps and priority queues", kw = ["priority queue", "heap-based", "min-heap", "max-heap", "min heap", "max heap"] },
+  { id = "dsa-graph", d = "dsa", n = "Graphs: traversal, shortest path", kw = ["graph problem", "graph-based", "dijkstra", "bfs", "dfs", "shortest path"] },
+  { id = "dsa-dp", d = "dsa", n = "Dynamic programming and greedy: stock profit, LIS, coin change", kw = ["dynamic programming", "longest increasing subsequence", "coin change", "buy and sell stock", "knapsack", "greedy"] },
+  { id = "dsa-recursion", d = "dsa", n = "Recursion and backtracking", kw = ["backtracking", "combination sum", "recursion", "permutation"] },
+  { id = "dsa-regex", d = "dsa", n = "Regular expressions on logs and text", kw = ["regex", "regular expression"] },
+  { id = "db-joins", d = "db", n = "Joins: inner, left, right, full outer; output counts", kw = ["inner join", "left join", "outer join", "join-based", "joins"] },
+  { id = "db-window", d = "db", n = "Window functions: RANK vs DENSE_RANK, nth highest per group", kw = ["rank()", "dense_rank", "window function", "row_number", "nth highest", "second-highest", "highest salary"] },
+  { id = "db-agg", d = "db", n = "GROUP BY, HAVING, subqueries, finding duplicate rows", kw = ["group by", "having", "subquer", "duplicate rows"] },
+  { id = "db-catalog", d = "db", n = "Catalog queries: list tables and columns", kw = ["information_schema", "number of tables", "user_tables", "system catalog"] },
+  { id = "db-tx", d = "db", n = "Transactions and ACID", kw = ["acid propert", "database transaction", "transactions and", "acid"] },
+  { id = "db-isolation", d = "db", n = "Isolation levels; dirty reads and dirty writes", kw = ["isolation level", "dirty read", "dirty write", "phantom read", "repeatable read", "serializable"] },
+  { id = "db-locking", d = "db", n = "Optimistic vs pessimistic locking", kw = ["optimistic lock", "pessimistic lock", "select for update", "row lock", "double booking"] },
+  { id = "db-pool", d = "db", n = "Connection pooling and pool exhaustion", kw = ["connection pool", "hikari"] },
+  { id = "db-index", d = "db", n = "Indexes: what, why, when they hurt", kw = ["database index", "indexing", "b-tree", "composite index", "covering index", "purpose of an index"] },
+  { id = "db-optimize", d = "db", n = "Query optimization and reading query plans (EXPLAIN ANALYZE)", kw = ["query optimi", "explain analyze", "execution plan", "slow query", "query plan", "explain plan"] },
+  { id = "db-constraints", d = "db", n = "Foreign key and unique constraints", kw = ["foreign key", "unique constraint", "integrity constraint"] },
+  { id = "db-migrations", d = "db", n = "Database migrations, including zero-downtime ones", kw = ["database migration", "zero-downtime migration", "liquibase", "flyway", "schema migration", "schema change", "expand and contract", "expand-contract", "parallel change", "backfill"] },
+  { id = "db-replicas", d = "db", n = "Read replicas and replication lag", kw = ["read replica", "replication lag", "replication"] },
+  { id = "db-shard", d = "db", n = "Sharding and partitioning", kw = ["database sharding", "table partitioning", "sharding"] },
+  { id = "db-modeling", d = "db", n = "Schema design: normalized vs denormalized, data warehouse models", kw = ["schema design", "normaliz", "denormaliz", "data model", "data warehouse", "design a schema"] },
+  { id = "db-jdbc", d = "db", n = "JDBC and integrating a Java app with a database", kw = ["jdbc"], terms = ["JDBC"] },
+  { id = "spring-di", d = "spring", n = "Dependency injection, autowiring, two beans of one type", kw = ["dependency injection", "autowir", "@qualifier", "@primary", "two beans", "inversion of control"] },
+  { id = "spring-scopes", d = "spring", n = "Bean scopes and the concurrency problems they cause", kw = ["bean scope", "request scope", "singleton scope", "prototype scope"] },
+  { id = "spring-boot", d = "spring", n = "Spring vs Spring Boot; auto-configuration", kw = ["what is spring", "why do we use spring", "spring vs spring boot", "auto-configuration", "autoconfiguration", "spring boot"], terms = ["Spring Boot"] },
+  { id = "spring-tx", d = "spring", n = "@Transactional: how it works, when it doesn't", kw = ["@transactional", "propagation"] },
+  { id = "spring-jpa", d = "spring", n = "JPA and Hibernate: lazy vs eager loading, sessions", kw = ["jpa", "hibernate", "lazy loading", "eager loading", "orm"], terms = ["Hibernate"] },
+  { id = "spring-n1", d = "spring", n = "The N+1 query problem", kw = ["n+1"] },
+  { id = "spring-security", d = "spring", n = "Spring Security and custom security filters", kw = ["spring security", "security filter", "authentication filter"], terms = ["Spring Security"] },
+  { id = "spring-rest", d = "spring", n = "Spring MVC: controllers, layering, REST endpoints", kw = ["spring mvc", "restcontroller", "service and dao", "controller layer", "controller stores"] },
+  { id = "spring-reactive", d = "spring", n = "Reactive programming: WebFlux, Reactor", kw = ["webflux", "reactor", "reactive programming"], terms = ["WebFlux"] },
+  { id = "api-rest", d = "api", n = "REST principles, REST vs SOAP, status codes", kw = ["restful", "rest api", "rest vs", "soap", "status codes", "rest and soap"], terms = ["REST"] },
+  { id = "api-http", d = "api", n = "HTTP and HTTPS: what TLS adds", kw = ["http vs https", "http and https", "https", "tls"] },
+  { id = "api-pagination", d = "api", n = "Pagination design (offset, cursor)", kw = ["pagination", "cursor-based"] },
+  { id = "api-graphql", d = "api", n = "GraphQL vs REST", kw = ["graphql"], terms = ["GraphQL"] },
+  { id = "api-authn", d = "api", n = "OAuth 2.0, JWT, authentication vs authorization, SSO", kw = ["oauth", "jwt", "authentication vs", "single sign-on", "refresh token", "access token", "openid", "oidc", "session cookie", "saml"], terms = ["OAuth", "JWT"] },
+  { id = "api-openapi", d = "api", n = "OpenAPI and Swagger", kw = ["swagger", "openapi"], terms = ["OpenAPI"] },
+  { id = "msg-queues", d = "msg", n = "Message queues, acknowledgements, redelivery, dead-letter queues", kw = ["message queue", "dead letter", "dlq", "rabbitmq", "activemq", "jms", "acknowledg", "redelivery"], terms = ["ActiveMQ", "RabbitMQ"] },
+  { id = "msg-kafka", d = "msg", n = "Kafka: durability, partitions, consumer groups, lag", kw = ["kafka", "consumer lag", "consumer group"], terms = ["Kafka"] },
+  { id = "msg-eda", d = "msg", n = "Event-driven architecture", kw = ["event-driven", "event driven"] },
+  { id = "msg-workers", d = "msg", n = "Background workers and job scheduling", kw = ["background worker", "job scheduling", "scheduler", "cron", "batch job"] },
+  { id = "msg-webhooks", d = "msg", n = "Webhooks: signature verification and retries", kw = ["webhook"] },
+  { id = "dist-idem", d = "dist", n = "Idempotency and duplicate requests or payments", kw = ["idempoten", "duplicate payment", "duplicate transaction", "duplicate message", "duplicate operation"] },
+  { id = "dist-retry", d = "dist", n = "Retries, exponential backoff, jitter, retry storms", kw = ["retry", "retries", "backoff", "jitter"] },
+  { id = "dist-circuit", d = "dist", n = "Circuit breakers, timeouts, bulkheads, cascading failures", kw = ["circuit breaker", "timeouts", "cascading", "resilience4j", "bulkhead", "slow downstream", "slow external"] },
+  { id = "dist-ratelimit", d = "dist", n = "Rate limiting", kw = ["rate limit", "token bucket", "leaky bucket", "sliding window log", "sliding-window"] },
+  { id = "dist-consistency", d = "dist", n = "Consistency: eventual vs strong, stale reads", kw = ["eventual consistency", "strongly consistent", "stale data", "cap theorem", "consistency"] },
+  { id = "dist-txn", d = "dist", n = "Distributed transactions: saga, two-phase commit, recovery from partial success", kw = ["saga", "distributed transaction", "two-phase", "2pc", "compensat"] },
+  { id = "dist-outbox", d = "dist", n = "Outbox pattern", kw = ["outbox", "dual write", "dual-write"] },
+  { id = "dist-cqrs", d = "dist", n = "CQRS and event sourcing", kw = ["cqrs", "event sourcing"] },
+  { id = "dist-lock", d = "dist", n = "Distributed locks, lease expiry, fencing", kw = ["distributed lock", "lock expires", "fencing"] },
+  { id = "dist-delivery", d = "dist", n = "Delivery semantics: at-least-once, exactly-once, losing a message", kw = ["exactly-once", "exactly once", "at-least-once", "at least once", "message durability", "lose a message", "no data loss"] },
+  { id = "dist-latency", d = "dist", n = "Latency percentiles: p95 vs p99, tail latency, SLOs", kw = ["p99", "p95", "percentile", "tail latency", "slo"] },
+  { id = "dist-availability", d = "dist", n = "Availability maths, single points of failure, hidden failure modes", kw = ["99.99", "single point of failure", "availability", "downtime", "active-active", "active-passive", "failover", "spof"] },
+  { id = "dist-backpressure", d = "dist", n = "Backpressure and load shedding", kw = ["backpressure", "load shedding", "back-pressure"] },
+  { id = "dist-lifecycle", d = "dist", n = "Graceful shutdown and health checks", kw = ["graceful shutdown", "health check", "readiness", "liveness"] },
+  { id = "dist-sync", d = "dist", n = "Syncing data between nodes: minimise transfer, no data loss, conflict resolution", kw = ["sync two", "server a to server b", "merkle", "anti-entropy", "conflict resolution", "replicas converge"] },
+  { id = "scale-cache", d = "scale", n = "Caching: invalidation, eviction, stampedes, hit rate vs database load", kw = ["cache invalidation", "cache stampede", "eviction", "hit rate", "distributed caching", "caching", "memcached"] },
+  { id = "scale-redis", d = "scale", n = "Redis: data structures, eviction, persistence, when not to use it", kw = ["redis"], terms = ["Redis"] },
+  { id = "scale-lb", d = "scale", n = "Load balancing and uneven traffic", kw = ["load balanc", "round robin", "least connections", "sticky session", "ip hash"] },
+  { id = "scale-out", d = "scale", n = "Horizontal vs vertical scaling, auto-scaling, hidden shared bottlenecks", kw = ["horizontal scal", "vertical scal", "auto-scaling", "autoscal", "scaled horizontally", "throughput barely"] },
+  { id = "scale-proxy", d = "scale", n = "Reverse proxies", kw = ["reverse proxy", "nginx"], terms = ["nginx"] },
+  { id = "scale-bottleneck", d = "scale", n = "Diagnosing slowdowns: where the time goes when CPU and memory look fine", kw = ["bottleneck", "response time suddenly", "latency jumps", "slow suddenly"] },
+  { id = "dc-booking", d = "design", n = "Ticket, seat or hotel booking (BookMyShow, Booking.com): double booking, seat holds, inventory per date", kw = ["bookmyshow", "book my show", "seat booking", "preventing double booking", "hotel booking", "booking.com", "reservation system", "overbooking"] },
+  { id = "dc-parking", d = "design", n = "Thread-safe parking lot (low-level design)", kw = ["parking lot"] },
+  { id = "dc-lru", d = "design", n = "LRU cache: O(1) design and implementation", kw = ["lru"] },
+  { id = "dc-ratelimiter", d = "design", n = "Design a rate limiter", kw = ["design a rate limiter", "rate limiter"] },
+  { id = "dc-payments", d = "design", n = "Payment processing system", kw = ["payment processing", "payment system"] },
+  { id = "dc-notify", d = "design", n = "Real-time notification system", kw = ["notification system", "real-time notification"] },
+  { id = "dc-writeheavy", d = "design", n = "Write-intensive service with read and write trade-offs", kw = ["write-intensive", "write intensive"] },
+  { id = "dc-ridesharing", d = "design", n = "Ride-sharing system and schema", kw = ["ride-sharing", "ride sharing", "ride-hailing"] },
+  { id = "dc-aggregator", d = "design", n = "News aggregator", kw = ["news aggregator"] },
+  { id = "dc-fraud", d = "design", n = "Fraud detection for transactions", kw = ["fraud detection"] },
+  { id = "dc-warehouse", d = "design", n = "Data warehouse for an online retailer", kw = ["data warehouse"] },
+  { id = "ms-patterns", d = "ms", n = "Microservices patterns, splitting a monolith, service discovery, config", kw = ["microservice", "monolith", "service discovery", "config server", "strangler"], terms = ["microservices"] },
+  { id = "ms-gateway", d = "ms", n = "API gateway", kw = ["api gateway"], terms = ["API Gateway"] },
+  { id = "ms-comm", d = "ms", n = "Service-to-service communication: REST vs messaging", kw = ["service-to-service", "rest vs kafka", "communication between services"] },
+  { id = "test-unit", d = "test", n = "Unit testing with JUnit and Mockito; TDD", kw = ["junit", "mockito", "tdd", "unit test"], terms = ["JUnit", "Mockito"] },
+  { id = "test-integration", d = "test", n = "Integration testing: Testcontainers, WireMock", kw = ["testcontainers", "wiremock", "integration test"], terms = ["Testcontainers", "WireMock"] },
+  { id = "test-quality", d = "test", n = "Code quality tools: SonarQube, PMD, Checkstyle", kw = ["sonarqube", "checkstyle", "pmd"], terms = ["SonarQube"] },
+  { id = "ops-observe", d = "ops", n = "Observability: logs, metrics, distributed tracing, monitoring in production", kw = ["observab", "distributed tracing", "grafana", "splunk", "elk", "dynatrace", "monitoring", "tracing"], terms = ["Grafana", "Splunk", "Dynatrace", "Prometheus", "OpenTelemetry"] },
+  { id = "ops-cicd", d = "ops", n = "CI/CD pipelines, end to end", kw = ["ci/cd", "jenkins", "github actions", "pipeline"], terms = ["Jenkins", "GitHub Actions"] },
+  { id = "ops-release", d = "ops", n = "Release strategies: blue/green, canary, feature flags, rollback, pre-production checks", kw = ["blue/green", "canary", "feature flag", "zero downtime", "zero-downtime deployment", "rollback", "roll back"] },
+  { id = "ops-containers", d = "ops", n = "Docker and Kubernetes", kw = ["docker", "kubernetes", "k8s"], terms = ["Docker", "Kubernetes"] },
+  { id = "ops-aws", d = "ops", n = "AWS: EC2, IAM, S3, Lambda and its cost model", kw = ["aws", "ec2", "s3", "lambda", "iam"], terms = ["AWS"] },
+  { id = "ops-jvm-debug", d = "ops", n = "Debugging a JVM in production: heap and thread dumps, high CPU, crashes", kw = ["heap dump", "thread dump", "high cpu", "server crash", "out of memory", "outofmemory", "find server memory"] },
+  { id = "ops-os", d = "ops", n = "Unix, operating systems and networking fundamentals", kw = ["unix", "operating system", "linux"], terms = ["Linux"] },
+  { id = "ops-build", d = "ops", n = "Build tools: Maven and Gradle", kw = ["maven", "gradle"], terms = ["Maven", "Gradle"] },
+  { id = "ai-fund", d = "ai", n = "LLM fundamentals: transformers, attention, tokenization, what happens before the first token", kw = ["transformer", "attention mechanism", "tokeniz", "before an llm generates", "why do embeddings work"] },
+  { id = "ai-embed", d = "ai", n = "Embeddings, vector search, vector databases", kw = ["embedding", "vector search", "vector database", "vector db", "pgvector"], terms = ["vector databases"] },
+  { id = "ai-chunk", d = "ai", n = "Chunking strategies by document type", kw = ["chunk"] },
+  { id = "ai-retrieval", d = "ai", n = "Retrieval quality: hybrid search, BM25, reranking, top-k", kw = ["bm25", "hybrid search", "rerank", "top 3", "retriev"] },
+  { id = "ai-rag", d = "ai", n = "RAG design and debugging; index freshness", kw = ["rag", "retrieval-augmented", "retrieval augmented"], terms = ["RAG"] },
+  { id = "ai-eval", d = "ai", n = "Evals: retrieval evals, eval suites, LLM-as-judge", kw = ["eval suite", "llm-as-a-judge", "llm as a judge", "llm-as-judge", "evaluation", "golden set", "evals"] },
+  { id = "ai-cost", d = "ai", n = "LLM cost and latency: semantic cache, model routing, first-token latency", kw = ["semantic cache", "model routing", "cheap model", "first-token", "llm cost", "token cost"] },
+  { id = "ai-agents", d = "ai", n = "Agents: tool use, loops, memory, multi-agent workflows", kw = ["agent", "tool use", "tool calling", "multi-agent"], terms = ["LangChain", "LangGraph"] },
+  { id = "ai-mcp", d = "ai", n = "MCP servers and skills", kw = ["mcp", "model context protocol", "claude code", "skills"], terms = ["MCP"] },
+  { id = "ai-structured", d = "ai", n = "Structured output: valid JSON every time", kw = ["valid json", "structured output", "json mode", "schema-constrained"] },
+  { id = "ai-halluc", d = "ai", n = "Hallucinations: detection, grounding, reduction", kw = ["hallucinat", "grounding", "grounded"] },
+  { id = "ai-safety", d = "ai", n = "Prompt injection, PII redaction, guardrails", kw = ["prompt injection", "pii", "guardrail", "system prompt"] },
+  { id = "ai-tune", d = "ai", n = "Fine-tuning vs RAG vs prompting; LoRA", kw = ["fine-tune", "fine tune", "fine-tuning", "lora"], terms = ["fine-tuning"] },
+  { id = "ai-serve", d = "ai", n = "Serving models: batching, KV cache, quantization, SSE streaming", kw = ["kv cache", "quantization", "batching", "sse", "vllm"] },
+  { id = "ai-ops", d = "ai", n = "LLMOps: tracing, prompt rollback, canaries, gateways and fallbacks, API rate limits at batch scale", kw = ["prompt change", "llm gateway", "fallback", "kill switch", "llm over a million", "every executor calls"] },
+  { id = "ai-textsql", d = "ai", n = "Natural language to SQL and routing a question to the right data source", kw = ["text-to-sql", "text to sql", "sql tables", "total sales"] },
+  { id = "ai-design", d = "ai", n = "AI product system design: chat at scale, AI-native support", kw = ["chatgpt-style", "ai-native", "customer support bot"] },
+  { id = "py-core", d = "lang", n = "Python fundamentals", kw = ["python fundamentals", "python"], terms = ["Python"] },
+  { id = "bh-intro", d = "behav", n = "Introduce yourself; roles and responsibilities", kw = ["tell me about yourself", "introduction about yourself", "roles and responsibilities", "brief introduction"] },
+  { id = "bh-project", d = "behav", n = "Project deep dive: architecture, design decisions, scalability, production challenges", kw = ["project deep dive", "previous projects", "design of one of your", "your current project", "services have you used", "resume deep dive"], note = "Pick the item with the most real detail; `evidence_scan.py ask` ranks them." },
+  { id = "bh-hard", d = "behav", n = "Most challenging technical problem", kw = ["most challenging", "hardest problem", "hardest bug"] },
+  { id = "bh-ownership", d = "behav", n = "Ownership, production incidents and architectural decisions", kw = ["ownership", "production challenges", "production ownership", "architectural decisions"] },
+  { id = "bh-team", d = "behav", n = "Collaboration and career aspirations", kw = ["team collaboration", "career aspirations", "collaboration"] },
+  { id = "ms-ddd", d = "ms", n = "Service boundaries and data ownership: bounded contexts, database per service, shared-database and distributed-monolith anti-patterns", kw = ["bounded context", "domain-driven", "database per service", "shared database", "distributed monolith", "data ownership", "service boundar", "decompos"] },
+  { id = "ms-mesh", d = "ms", n = "Service mesh, sidecars, mTLS and east-west traffic (vs the API gateway's north-south)", kw = ["service mesh", "sidecar", "istio", "linkerd", "mtls", "mutual tls", "east-west"] },
+  { id = "spring-cloud", d = "spring", n = "Spring Cloud: discovery, config server, gateway, Resilience4j, OpenFeign, Micrometer tracing (and what replaced Netflix OSS)", kw = ["spring cloud", "eureka", "resilience4j", "hystrix", "openfeign", "feign", "zuul", "sleuth", "micrometer tracing", "ribbon"], terms = ["Spring Cloud"], note = "No Spring Cloud work is recorded. Trap in older quiz banks: Hystrix, Ribbon, Zuul and Sleuth are retired; the current answers are Resilience4j, Spring Cloud LoadBalancer, Spring Cloud Gateway and Micrometer Tracing." },
+  { id = "ops-k8s", d = "ops", n = "Kubernetes objects: Deployment vs StatefulSet, Services and Ingress, probes, namespaces, RBAC, ConfigMaps and Secrets, resources", kw = ["statefulset", "daemonset", "ingress", "clusterip", "nodeport", "headless service", "namespace", "configmap", "liveness", "readiness probe", "startup probe", "rbac", "clusterrole", "kubelet", "helm", "pod"], terms = ["Kubernetes", "OpenShift", "Helm"] },
+  { id = "db-nosql", d = "db", n = "NoSQL models and trade-offs: key-value, document, wide-column, graph; BASE vs ACID; picking storage", kw = ["nosql", "key-value", "document store", "wide-column", "graph database", "cassandra", "mongodb", "dynamodb", "base properties", "blob store"], terms = ["NoSQL", "MongoDB", "Cassandra", "DynamoDB"] },
+  { id = "sec-crypto", d = "sec", n = "Encryption, hashing, encoding and signatures; keys and secrets management", kw = ["symmetric", "asymmetric", "aes", "rsa", "encryption", "hashing", "base64", "digital signature", "secrets management", "vault"] },
+  { id = "sec-web", d = "sec", n = "Web and API security: CORS, OWASP top risks, injection, dependency vulnerabilities, secure error responses", kw = ["cors", "cross-origin", "owasp", "sql injection", "xss", "csrf", "vulnerab", "snyk", "brute-force"] },
+  { id = "test-contract", d = "test", n = "Testing microservices: contract and consumer-driven tests, test pyramid, end-to-end across the network", kw = ["contract test", "consumer-driven", "pact", "test pyramid", "end-to-end test", "testing microservices"] },
+  { id = "ops-git", d = "ops", n = "Git: branching, merging, rebasing, recovering work", kw = ["git", "rebase", "cherry-pick", "merge conflict", "branching"], terms = ["Git"] },
+  { id = "dc-tradeoff", d = "design", n = "Architecture trade-offs: reading requirements, quality attributes, choosing storage and components", kw = ["trade-off", "tradeoff", "quality attribute", "non-functional requirement", "architecture decision", "requirements analysis", "fail fast", "cohesion", "coupling"] },
+  { id = "cs-fund", d = "dsa", n = "CS fundamentals in multiple-choice form: stacks and queues, complexity, heap vs stack memory", kw = ["space complexity", "time complexity", "big-o", "big o", "fifo", "lifo", "linear data structure"] },
+  { id = "apt-logic", d = "apt", n = "Critical thinking: deductions, hidden assumptions, how statements relate", kw = ["premise", "logically follows", "assumption", "syllogism", "critical thinking", "contradicts"] },
+  { id = "apt-numeric", d = "apt", n = "Problem solving: work-rate and ratio arithmetic, ordering and constraint puzzles", kw = ["how many days", "work rate", "ordering puzzle", "constraint puzzle", "problem solving test", "numerical reasoning"] },
+  { id = "scale-cdn", d = "scale", n = "CDNs, object storage and pre-signed URLs: keeping large media off the app servers", kw = ["cdn", "pre-signed", "presigned", "object storage", "range request", "media upload", "blob storage", "edge cache"] },
+  { id = "scale-realtime", d = "scale", n = "Real-time connections: WebSockets vs polling, presence, heartbeats, routing messages between servers", kw = ["websocket", "long polling", "long-polling", "presence", "connection registry", "heartbeat"] },
+  { id = "scale-hash", d = "scale", n = "Consistent hashing vs modulo sharding: hash rings, virtual nodes, rebalancing", kw = ["consistent hashing", "hash ring", "modulo sharding", "virtual node", "rendezvous hashing"] },
+  { id = "scale-search", d = "scale", n = "Search engines: inverted indexes, fuzzy and geo search, keeping the index in sync with the source database", kw = ["elasticsearch", "opensearch", "inverted index", "full-text search", "fuzzy search", "geospatial"] },
+  { id = "scale-net", d = "scale", n = "Networking for design: TCP vs UDP, L4 vs L7 load balancing, DNS and geo-routing", kw = ["tcp", "udp", "layer 4", "layer 7", "l4", "l7", "dns", "osi model"] },
+  { id = "dist-cdc", d = "dist", n = "Change data capture: streaming committed database changes (Debezium, WAL) instead of dual writes or nightly syncs", kw = ["change data capture", "debezium", "cdc", "write-ahead log", "binlog", "nightly sync"] },
+  { id = "db-sqlsem", d = "db", n = "SQL semantics traps: logical execution order, NULL three-valued logic (NOT IN vs NOT EXISTS), correlated subqueries, upserts", kw = ["execution order", "three-valued", "not exists", "correlated subquer", "upsert", "on conflict", "merge into", "null trap"] },
+  { id = "api-evolve", d = "api", n = "API evolution and patterns: versioning and backward compatibility, BFF, async job APIs (202 Accepted), field selection", kw = ["api versioning", "backward compatib", "backend for frontend", "bff", "202 accepted", "async job", "breaking change", "sparse fieldset", "field selection"] },
+  { id = "api-grpc", d = "api", n = "gRPC and Protocol Buffers vs REST and GraphQL", kw = ["grpc", "protocol buffers", "protobuf", "http/2"], terms = ["gRPC"] },
+  { id = "sec-authz", d = "sec", n = "Authorization models: RBAC, ABAC, ACLs, delegated administration, where permission checks live", kw = ["abac", "role-based access", "attribute-based", "access control list", "zanzibar", "authorization model", "permission model", "delegated access"] },
+  { id = "dc-chat", d = "design", n = "Chat or messaging app (WhatsApp): delivery receipts, presence, offline inbox, groups, ordering", kw = ["whatsapp", "chat system", "chat application", "messaging app", "group chat", "chat server"] },
+  { id = "dc-media", d = "design", n = "Media streaming or upload (Spotify, YouTube): metadata vs blobs, CDN, chunked upload, adaptive bitrate", kw = ["spotify", "youtube", "netflix", "video streaming", "music streaming", "media streaming", "video upload"] },
+  { id = "dc-estimate", d = "design", n = "Back-of-the-envelope estimation: QPS, storage, bandwidth, read/write ratio, peak vs average", kw = ["back-of-the-envelope", "back of the envelope", "capacity estimat", "estimate the storage", "qps", "requests per second"] },
+  { id = "fe-js", d = "fe", n = "JavaScript fundamentals: closures, equality, the event loop, promises and async/await", kw = ["closure", "event loop", "async/await", "promise.all", "microtask", "javascript basics", "hoisting"], terms = ["JavaScript"] },
+  { id = "fe-ts", d = "fe", n = "TypeScript: structural typing, unions and narrowing, generics, any vs unknown, modelling states", kw = ["typescript", "union type", "type narrowing", "discriminated union", "utility type", "any vs unknown", "invalid component api", "model product states"], terms = ["TypeScript"], note = "No TypeScript work is recorded (bridge). Earned by the portfolio site build." },
+  { id = "fe-react", d = "fe", n = "React basics: components, props, state, keys, controlled inputs, lifting state", kw = ["props vs state", "usestate", "key diffing", "keys in lists", "controlled component", "lifting state", "jsx"], terms = ["React"] },
+  { id = "fe-hooks", d = "fe", n = "Hooks and effects: useEffect, the dependency array, cleanup, stale closures, custom hooks", kw = ["useeffect", "dependency array", "stale closure", "custom hook", "rules of hooks", "hooks fundamentals", "useref"] },
+  { id = "fe-render", d = "fe", n = "Rendering and performance: reconciliation, why a component re-renders, memo, virtualization, code splitting", kw = ["reconciliation", "re-render", "virtual dom", "usememo", "usecallback", "react compiler", "react.memo", "code splitting", "front-end performance"] },
+  { id = "fe-state", d = "fe", n = "State management: local vs server state, Context, TanStack Query, Redux", kw = ["server state", "tanstack query", "react query", "redux", "state management", "usecontext", "prop drilling"] },
+  { id = "fe-modern", d = "fe", n = "React 18 and 19: transitions, Suspense, Server Components, Actions, SSR and hydration", kw = ["server component", "useactionstate", "useoptimistic", "concurrent rendering", "usetransition", "suspense", "hydration", "tearing", "server-side rendering", "react 19"] },
+  { id = "fe-web", d = "fe", n = "The browser for full-stack work: CORS and preflight, cookies vs localStorage, accessibility, component testing", kw = ["preflight", "same-origin", "localstorage", "accessibility", "react testing library", "a11y"], note = "Token storage and XSS/CSRF are also under api-authn and sec-web." },
+  { id = "lld-method", d = "lld", n = "Running a low-level design round: requirements, entities, interfaces, patterns, extensibility, tests", kw = ["class diagram", "designing classes", "low-level design round", "object-oriented design", "ood round"] },
+  { id = "lld-classic", d = "lld", n = "Classic low-level design problems: Splitwise, Snake and Ladder, elevator, vending machine, digital wallet, in-memory queue", kw = ["splitwise", "snake and ladder", "elevator", "vending machine", "digital wallet", "in-memory message queue", "kafka-like"] },
+  { id = "lld-machine", d = "lld", n = "Machine coding round: working, tested code for a small system in 60 to 90 minutes, then change requests", kw = ["machine coding", "working code early", "change request"] },
+  { id = "round-aicode", d = "round", n = "AI-assisted coding round: solve with an AI tool; scored on problem solving, code quality, verifying the AI's output, communication", kw = ["ai-assisted coding", "ai assisted coding", "ai-enabled coding", "verification of the ai"] },
+  { id = "round-review", d = "round", n = "Code review and refactoring round: review a flawed pull request, prioritise and frame the feedback; improve poor code", kw = ["pull request from a junior", "code review round", "poorly written code", "review a pr", "refactoring round"] },
+  { id = "round-pair", d = "round", n = "Pair programming on a multi-part problem where each part builds on the last", kw = ["pair programming", "parts that build on each other", "multi-part problem"] },
+  { id = "round-byos", d = "round", n = "Bring your own system: a past project presented as a system design, with follow-ups and trade-offs", kw = ["bring your own system", "build your own design", "past project in detail"] },
+  { id = "api-design", d = "api", n = "API design round: design an endpoint and add it to an existing system; payloads, errors, versioning, idempotency", kw = ["design a new api", "design an endpoint", "api design round", "request and response payload"] },
+  { id = "bh-scope", d = "behav", n = "Scope and impact: walk me through your current job, what you owned, what changed because of you", kw = ["scope, responsibilities and impact", "walk me through your current job", "how much scope"] },
+  { id = "bh-influence", d = "behav", n = "Influence without authority; stakeholders and cross-team work", kw = ["influence over people", "without authority", "stakeholder handling", "cross-team influence"] },
+  { id = "bh-conflict", d = "behav", n = "Conflict and disagreement over a technical or product decision", kw = ["disagreement", "disagreed with", "conflict with"] },
+  { id = "bh-mentor", d = "behav", n = "Mentoring, knowledge sharing and leading without the title", kw = ["mentoring", "knowledge sharing", "mentored"] },
+  { id = "bh-failure", d = "behav", n = "Failure, a mistake, or feedback you received, and what you learned (STAR-L)", kw = ["a time you failed", "biggest mistake", "feedback you received", "learnings step", "star-l"] },
+  { id = "bh-ambiguity", d = "behav", n = "Ambiguity, prioritisation and delivery under pressure", kw = ["ambiguity", "ambiguous requirements", "prioritise", "prioritize", "tight deadline"] },
+  { id = "bh-values", d = "behav", n = "Why this company and role; values fit", kw = ["company's stated values", "why this company", "why do you want to work", "values fit"] },
+]
+
+[domains]
+conc = "Concurrency and threads"
+java = "Core Java and the JVM"
+dsa = "Coding problems"
+db = "SQL and databases"
+spring = "Spring and persistence"
+api = "APIs and the web"
+msg = "Messaging and events"
+dist = "Distributed systems and reliability"
+scale = "Scaling and infrastructure"
+design = "System design cases"
+ms = "Microservices"
+test = "Testing"
+ops = "Delivery, cloud and production"
+ai = "AI engineering"
+lang = "Other languages"
+behav = "Behavioural and project"
+sec = "Security"
+apt = "Aptitude and reasoning"
+fe = "Front end (React and TypeScript)"
+lld = "Low-level design and machine coding"
+round = "Round formats"
+
+# Where each domain's next step comes from when a topic has no better one (used by `next` and the report)
+[actions]
+conc = "Explain it aloud in 3 minutes with a code sketch, then answer the follow-up 'what breaks under load'"
+java = "Write a one-page explainer, then drill it (`question_feed.py drill --domain java`)"
+dsa = "Three timed problems on this pattern"
+db = "Write the query or the explanation on paper, then run it against a scratch schema"
+spring = "Rebuild the behaviour in a tiny Spring Boot sample, then explain what the framework does for you"
+api = "Explain the trade-off in 2 minutes with one example from your own work"
+msg = "Draw the message flow and the failure cases, then say what you would do differently on this broker"
+dist = "Say the failure first, then the fix, then what it costs; use a real incident if one fits"
+scale = "Draw it, name the bottleneck, then give the first measurement you would take"
+design = "One timed design on paper (45 minutes), then the follow-ups: scale, failure, consistency"
+ms = "Say what the systems you worked on actually were (monolith, services, how many), then explain the pattern and the bridge between them"
+test = "Write one test in the style the question names; explain what you would not mock"
+ops = "Walk through a real pipeline or incident you had, then the alternative on this tool"
+ai = "Explain it from first principles in 5 minutes; a small build of your own is what turns it into real experience"
+lang = "Solve three small exercises in the language, timed"
+behav = "Pick a story from story-matrix.md and rehearse it, checking every claim against the knowledge base"
+sec = "Name the threat, the control and what it costs; tie it to your own security work only where the ledger backs it"
+apt = "Ten timed items at 60 to 70 seconds each, then review every miss for the trick it used"
+fe = "Read the matching lesson in the React and TypeScript deck, do its cards, then explain it aloud with a 10-line code sketch"
+lld = "Read the Low-Level Design lesson deck, then run a timed case: entities and interfaces first, working code for the core path, then one change request"
+round = "Run the matching mock with Claude (study/round-mocks.md), then redo the line the rubric marked down"
+
+# Resume tracks the report ranks separately (a source's `track` must be one of these, or "general").
+[tracks]
+backend = "Backend"
+ai = "AI engineering"
+fde = "Forward deployed"
+
+[settings]
+# PDFs in 00-inbox that count as study pages (file names)
+study_pdfs = []

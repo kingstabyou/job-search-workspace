@@ -10,5 +10,6 @@ The source of truth for everything an application or interview may claim. `/onbo
 | `skills.md` | Every skill with its level, the defend test and its evidence |
 | `targets.md` | Countries, cities, roles, sectors, must-haves and deal-breakers |
 | `onboarding-state.md` | What's done and what to ask next |
+| `evidence-inventory.toml` | One item per story, system, project or skill, pointing at the knowledge base and ledger; read in full by `tools/evidence_scan.py` (start: `templates/evidence-inventory.example.toml`, rules: `framework/evidence-scan.md`) |
 
 Only this README is tracked by git.

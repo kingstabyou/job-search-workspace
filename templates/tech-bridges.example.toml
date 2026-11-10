@@ -1,0 +1,47 @@
+# Tech bridges: when a story fits but the posting's stack differs.
+# Copy to 05-upskilling/tech-bridges.toml (personal, git-ignored) and edit `have`, `say` and `earn` to the candidate's record.
+#
+# For each family: what the candidate has used, what postings ask for, what carries over, what really differs, the
+# honest line to say, and what would earn the asked-for name. tools/evidence_scan.py reads this file: a posting
+# term in `asked` with no direct evidence becomes a "same shape, different tech" divergence, and `market` prices it.
+# A bridge is something said out loud or in a cover letter. It never changes which technology a bullet says was used.
+# Text in [brackets] in `say` is only true once that work is done.
+#
+# hours = rough time to reach "can defend it in an interview", assuming a small working project.
+
+[[family]]
+name = "Messaging and streaming"
+have = ["RabbitMQ"]
+asked = ["Kafka", "Apache Kafka", "RabbitMQ", "IBM MQ", "ActiveMQ", "Azure Service Bus", "SQS", "SNS", "Kinesis", "Pulsar", "Pub/Sub"]
+same = "Producers and consumers, durable delivery, acknowledgements, retries, dead-letter handling, ordering limits, idempotent consumers"
+differs = "Kafka is a partitioned log: consumers track offsets and can replay, ordering holds per partition, and scaling means partitions and consumer groups. Queue brokers delete on ack"
+say = "I built on RabbitMQ, so the delivery and failure problems are familiar. Kafka's model differs in partitions, offsets and replay, and I've [built X]."
+earn = "A side project with an idempotent Kafka consumer, a replay, and a partition-key choice you can explain"
+hours = 20
+
+[[family]]
+name = "Relational databases"
+have = ["PostgreSQL", "SQL"]
+asked = ["PostgreSQL", "MySQL", "SQL Server", "Oracle", "T-SQL", "PL/SQL", "DB2", "MariaDB", "Aurora", "SQLite"]
+same = "Schemas, indexes, transactions, isolation, query plans, stored procedures"
+differs = "Dialect, MVCC details, tooling; procedural SQL does not port between vendors directly"
+say = "My production SQL is PostgreSQL. The concepts carry over; the dialect differences I've worked through in [project]."
+earn = "One explained query plan in the other database"
+hours = 6
+
+[[family]]
+name = "NoSQL"
+have = []
+asked = ["NoSQL", "MongoDB", "DynamoDB", "Cassandra", "Cosmos DB", "Couchbase"]
+same = "Little: access patterns, indexing and consistency trade-offs"
+differs = "Model data around queries instead of normalizing; partition keys, eventual consistency, no joins"
+say = "My depth is relational. I know the trade-offs and I've used [X] in [project]."
+earn = "A document store in a side project, modelled around one access pattern"
+hours = 10
+
+# A build that earns several terms at once; `needs` names a build that must come first.
+[[project]]
+name = "Event-driven side project"
+gives = ["Kafka", "Docker", "event-driven architecture"]
+hours = 40
+note = "Two services, one topic, Compose, CI"

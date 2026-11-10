@@ -1,0 +1,102 @@
+# Approach graph: the candidate's real work in the middle, other people's approaches around it.
+# Copy to 06-interview-prep/approach-graph.toml (personal, git-ignored) and replace the fictional nodes.
+#
+# Goal: every talk, paper, design or tool the candidate comes across becomes a node connected to work they actually
+# did, so interview prep can draw on the connections: why they built it their way, where else the pattern applies,
+# what the alternatives trade off, and what they'd do better in hindsight. Design: framework/brain.md.
+#
+#   python tools/approach_graph.py check          every node reaches a work node; IDs and sources resolve
+#   python tools/approach_graph.py show <id>      one node's neighbours, with the drills
+#   python tools/approach_graph.py write          writes 06-interview-prep/approach-graph.md
+#   python tools/approach_graph.py coverage       confirmed work items nothing links to yet
+#   python tools/approach_graph.py cypher         Cypher statements to load the graph into Neo4j
+#
+# Rules
+# - A `mine` node is an item ID from 01-career-facts/evidence-inventory.toml. Facts about it live there and in the
+#   knowledge base; this file only says how outside ideas relate to it, and never adds a claim.
+# - Nothing outside a `mine` node is the candidate's. `hindsight` and `idea` nodes are said as "I would", never
+#   "I did". An idea becomes theirs only when it's built and recorded in the fact ledger.
+# - A source marked `verified = false` was read through someone else's summary. Check it before quoting a number.
+# - A question an edge raises about the candidate's own work goes in `ask`, and into the ledger as an `open` fact.
+#
+# Node kinds:  mine | approach (someone else's, from a source) | concept (no single owner) | idea (the candidate's, not built)
+# Edge types (from = the outer node, to = the work node):
+#   same_problem   a different solution to the problem the candidate solved
+#   same_solution  the candidate's solution, applied to a different problem
+#   alternative    a different design choice for one part; the trade-off is the talking point
+#   extends        what more could be done: a gap, a next step, a hindsight fix
+# Edge fields: mine (the candidate's side, from the facts), theirs, differs, hindsight, say (a line to speak),
+# scenario (a practice question), refs (ledger IDs the mine text relies on), ask, caution.
+# Idea nodes: status = idea | lab | built; once built and in the ledger, became = "<inventory item id>".
+
+[[source]]
+id = "SRC-OUTBOX-POST"
+title = "Example: a blog post on the transactional outbox pattern"
+url = "https://example.com/outbox"
+read = "Fetched and read in full"
+verified = true
+note = ""
+
+[[source]]
+id = "SRC-OWN"
+title = "The candidate's own observation while building"
+url = ""
+read = ""
+verified = true
+note = ""
+
+[[node]]
+id = "NW-TRACKING"
+kind = "mine"
+
+[[node]]
+id = "OUTBOX-PATTERN"
+kind = "approach"
+source = "SRC-OUTBOX-POST"
+at = "section 2"
+title = "Transactional outbox: write the event in the same transaction as the state change"
+what = "A relay publishes rows from an outbox table, so a crash can't lose an event or send one for a rolled-back change."
+
+[[node]]
+id = "CON-IDEMPOTENCY"
+kind = "concept"
+title = "Idempotent consumers"
+what = "Processing the same message twice has the effect of processing it once."
+
+[[node]]
+id = "IDEA-REPLAY"
+kind = "idea"
+status = "idea"
+title = "Replayable carrier-event log"
+what = "Keep raw carrier events so a timeline can be rebuilt after a merge-logic bug."
+
+[[edge]]
+from = "OUTBOX-PATTERN"
+to = "NW-TRACKING"
+type = "alternative"
+mine = "Carrier updates are written straight to PostgreSQL with idempotent upserts (F-002)."
+theirs = "Writes an outbox row with the change; a relay publishes it."
+differs = "The outbox guarantees downstream notification; direct writes keep the system simpler when nothing listens downstream."
+hindsight = "If other teams start consuming timeline changes, I would add an outbox rather than publish from the request path."
+say = "We had no downstream consumers, so idempotent upserts were enough; the outbox is what I'd add the day someone subscribes."
+refs = ["F-002"]
+
+[[edge]]
+from = "CON-IDEMPOTENCY"
+to = "NW-TRACKING"
+type = "same_solution"
+mine = "Idempotent updates ended duplicate shipment records from retried requests (F-002)."
+theirs = "The general property, used in payment and messaging systems."
+differs = "Same mechanism, different domain."
+say = "The retry problem in partner APIs is the same one payment systems solve with idempotency keys."
+refs = ["F-002"]
+
+[[edge]]
+from = "IDEA-REPLAY"
+to = "NW-TRACKING"
+type = "extends"
+mine = "Timelines are built from carrier feeds as they arrive."
+theirs = ""
+differs = ""
+hindsight = "I would keep the raw events so a merge bug can be fixed by replaying, not by patching rows."
+ask = "Were raw carrier payloads kept anywhere? (unknown; record the answer in the fact ledger)"

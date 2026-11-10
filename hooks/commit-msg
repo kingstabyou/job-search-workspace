@@ -1,0 +1,12 @@
+#!/bin/sh
+# Strips AI-tool attribution from a commit message: Co-Authored-By lines naming Claude or Anthropic,
+# "Generated with Claude Code" lines and claude.ai session links. Claude Code's settings already turn
+# these off ("attribution" in ~/.claude/settings.json); this catches a session that writes one by hand.
+# Enabled with the other hooks: git config core.hooksPath hooks
+msg="$1"
+tmp="$msg.tmp"
+grep -v -i -E '^co-authored-by:.*(claude|anthropic)|generated with .*claude|claude\.ai/code|^claude-session:' "$msg" > "$tmp"
+if ! cmp -s "$msg" "$tmp"; then
+  echo "commit-msg: removed AI attribution lines from the message" >&2
+fi
+mv "$tmp" "$msg"

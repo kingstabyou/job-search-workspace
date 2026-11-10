@@ -1,0 +1,183 @@
+# System design cases for timed mocks. Shipped with the workspace; general knowledge only. `python tools/sysdesign.py case <id>` prints one.
+#
+#   id       CASE-##, never reused
+#   tp       feed topic IDs the case exercises (a mock's score feeds their ratings)
+#   kind     classic (asked everywhere) | domain (one industry) | story (the candidate's own system, told as design: personal copy only)
+#   prompt   what the interviewer says
+#   clarify  questions a strong candidate asks first
+#   numbers  the estimates worth making out loud
+#   api, data, design   what a good answer lands on (the key, not a script)
+#   deep     follow-ups the interviewer pushes on, with the point that answers each
+#   fail     failure drills: "what happens when X dies?"
+#   mine     (personal copy only: 06-interview-prep/system-design/cases.toml) which of the candidate's work to bring
+#            in, at what claim level. Read the knowledge base before saying any of it
+#   src      notes (from third-party study notes, in our own words) or std
+#
+# Rubric for a 45-minute mock, 100 points, pass 70 (the coach scores it; log it with `sysdesign.py log CASE-## <score>`):
+#   requirements and scope 15 | estimates 10 | API and data model 15 | high-level design 20 | deep dive 20 |
+#   trade-offs and failure modes 15 | communication (drives the session, checks in, manages time) 5
+
+[[case]]
+id = "CASE-01"
+title = "Rate limiter for a public API"
+tp = ["dc-ratelimiter", "dist-ratelimit", "scale-redis", "ms-gateway"]
+kind = "classic"
+prompt = "Design a rate limiter for a public API served by 20 stateless servers: 100 requests a minute per API key, plus protection against abuse."
+clarify = ["Limit by what: API key, user, IP, endpoint? Several at once?", "Hard cap, or allow short bursts?", "Where does it run: gateway, sidecar or a library in each service?", "When the limiter's store is down: fail open or fail closed?", "How exact must it be across servers?"]
+numbers = ["10,000 keys at 100 a minute is about 17k checks a second; one Redis node handles on the order of 100k simple operations a second", "State is tiny: one counter or bucket per key"]
+api = ["Internal: allow(key, rule) -> allowed, remaining, reset_at", "To clients: 429 Too Many Requests with Retry-After and X-RateLimit-* headers"]
+data = ["Redis key per (client, rule, window), or per (client, rule) holding tokens and last refill time", "Rules in configuration, cached in each gateway node"]
+design = ["Check at the gateway, before the request reaches a service", "Algorithm: token bucket for bursts, sliding-window counter for smoothness", "Atomic update in Redis: INCR plus EXPIRE, or a Lua script for the token bucket", "Layered limits: per key, per IP, per endpoint, plus a global cap"]
+deep = ["Two servers race on one key -> atomic operations in Redis (Lua), never read-modify-write in the app", "Redis is slow or down -> a few-millisecond timeout on the check, local in-memory fallback limits; fail open for reads, closed for login", "Botnet under the per-IP limit -> global cap, WAF and bot scoring at the edge", "Multi-region -> per-region limits, accept a small overrun, or sync asynchronously"]
+fail = ["Redis latency spike adds to every request", "Window boundaries differ between servers -> use Redis time, not each server's clock"]
+src = "notes"
+
+[[case]]
+id = "CASE-02"
+title = "Hotel booking (Booking.com)"
+tp = ["dc-booking", "db-locking", "db-isolation", "dist-idem", "scale-search", "dist-cdc", "scale-cache", "db-shard"]
+kind = "classic"
+prompt = "Design a hotel booking system: search hotels by city, dates and filters, and book a room type without double booking."
+clarify = ["Search vs booking volume (the study notes use about 1,000 search QPS and 17 bookings a second)", "Is overbooking allowed, and by how much?", "Is payment part of the booking, or after a hold?", "How fresh must availability in search results be?"]
+numbers = ["Reads dominate, around 60 to 1", "Inventory rows: hotels x room types x 365 days, a few hundred million at most"]
+api = ["GET /hotels?city&checkin&checkout&guests&filters (cursor pagination)", "POST /reservations {reservation_id, hotel_id, room_type_id, checkin, checkout} -> 201, or 409 when sold out", "GET /reservations/{id}"]
+data = ["hotel, room_type (relational)", "room_type_inventory (hotel_id, room_type_id, date, total, reserved)", "reservation (reservation_id UNIQUE, ..., status pending/confirmed/cancelled, expires_at)"]
+design = ["PostgreSQL as the source of truth, sharded by hotel_id", "Search in Elasticsearch, fed by CDC (WAL, Debezium, Kafka, indexer)", "Redis for hot availability, invalidated when a booking commits", "Hold, then pay: a pending reservation with an expiry, confirmed by the payment callback"]
+deep = ["Last room, two buyers -> conditional UPDATE per night; rows updated must equal nights, else roll back", "Double click -> client-generated reservation_id under a UNIQUE constraint", "Stale search -> CDC plus cache invalidation; the booking-time check stays the truth", "Holds that never pay -> a scheduled job expires them and releases inventory"]
+fail = ["Payment succeeds but the confirmation write fails -> outbox, idempotent payment callback, a reconciliation job", "Search cluster down -> serve cached results or a degraded database search for top cities"]
+src = "notes"
+
+[[case]]
+id = "CASE-03"
+title = "Chat app (WhatsApp)"
+tp = ["dc-chat", "scale-realtime", "msg-kafka", "db-nosql", "dist-delivery", "scale-cdn"]
+kind = "classic"
+prompt = "Design one-to-one and group chat for 50 million daily users, with delivery receipts and offline delivery."
+clarify = ["Group size limit?", "History kept how long? Several devices per user?", "Media? End-to-end encryption?", "Ordering: per conversation is enough?"]
+numbers = ["2B messages a day, about 23k a second on average and maybe 100k at peak", "About 200 GB of text a day; around 1 PB over 5 years with 3 replicas", "Each server holds tens of thousands of WebSockets"]
+api = ["WebSocket send {msg_id, conv_id, body} and ack {msg_id, status}", "REST history: GET /conversations/{id}/messages?before=<cursor>", "Media: request a pre-signed upload URL"]
+data = ["messages partitioned by conversation_id, clustered by time (Cassandra)", "users, groups, membership (relational)", "connection registry user -> server in Redis with a TTL"]
+design = ["Clients hold WebSockets to chat servers behind L4 balancers", "Registry in Redis refreshed by heartbeats; Pub/Sub between servers", "Persist through Kafka to batch writers into Cassandra; acknowledge the sender once durable", "Offline users: inbox plus a push notification", "Media through object storage and a CDN, never through chat servers"]
+deep = ["Ordering -> a per-conversation sequence from one writer, or server time plus client dedup", "Group fan-out -> on write for small groups, on read for very large ones", "Receipts -> small delivered/read messages back along the same path", "Retries -> client msg_id and idempotent inserts"]
+fail = ["Redis down -> fall back to database lookups and reconcile later", "Kafka down -> local disk log plus a memory buffer, replay with dedup", "A chat server dies -> clients reconnect with jitter, re-register, fetch missed messages by cursor"]
+src = "notes"
+
+[[case]]
+id = "CASE-04"
+title = "Music streaming (Spotify)"
+tp = ["dc-media", "scale-cdn", "db-replicas", "api-authn"]
+kind = "classic"
+prompt = "Design a music streaming service: artists upload tracks, listeners browse and stream, at millions of listeners."
+clarify = ["Upload volume vs play volume?", "Offline downloads? Which bitrates?", "Search and recommendations in scope?"]
+numbers = ["100M tracks x about 4 MB x 3 bitrates is about 1.2 PB of audio", "Metadata is small: tens of GB", "Play traffic is mostly bandwidth: that's what the CDN is for"]
+api = ["GET /tracks/{id} -> metadata and a short-lived streaming URL", "POST /uploads -> pre-signed upload URL", "GET /search?q="]
+data = ["track, artist, album, playlist in a replicated relational database", "audio objects keyed by track and bitrate in object storage"]
+design = ["API servers handle metadata and auth only", "Audio streamed from the CDN with HTTP range requests, via pre-signed URLs", "Upload: pre-signed upload, then an event triggers transcoding workers that write each bitrate", "Read replicas or caches for hot metadata"]
+deep = ["Bandwidth and cost -> CDN, adaptive bitrate, regional edges", "Expiry and hot-linking -> short-lived signed URLs", "Hot tracks vs long tail -> CDN for hot, origin for the tail"]
+fail = ["CDN edge down -> DNS or anycast steers to another edge", "Transcoder backlog -> queue depth alerts, more workers, the track stays 'processing'"]
+src = "notes"
+
+[[case]]
+id = "CASE-05"
+title = "Payment processing for a checkout"
+tp = ["dc-payments", "dist-idem", "dist-txn", "dist-outbox", "msg-webhooks"]
+kind = "classic"
+prompt = "Design the payment flow for an e-commerce checkout: charge a card through a payment provider, update the order, and never charge twice."
+clarify = ["Own card processing, or a provider such as Stripe?", "Refunds and partial captures?", "Multiple currencies?", "Which reports does finance need?"]
+numbers = ["Payments are low volume and high value: correctness over throughput", "Daily reconciliation volume = the day's transactions"]
+api = ["POST /payments {order_id, amount, currency} with an Idempotency-Key header", "POST /webhooks/provider (signature verified)"]
+data = ["payment (id, order_id, idempotency_key UNIQUE, state, provider_ref)", "ledger entries: double-entry, append-only", "outbox for PaymentSucceeded and PaymentFailed"]
+design = ["A payment state machine: created, authorized, captured, failed, refunded", "Call the provider with the same idempotency key on every retry", "The provider's webhook moves the state; the handler is idempotent and verifies the signature", "Publish payment events through an outbox"]
+deep = ["Lost response -> retry with the same key; the provider returns the first result", "Webhook arrives before your own API call returns -> a state machine that accepts events in any order", "Exactly once -> idempotency plus daily reconciliation against the provider's report", "Order and payment out of step -> saga with compensation (void or refund)"]
+fail = ["Provider down -> queue the attempt, tell the user it's pending; never charge twice on recovery", "Your database down after the provider charged -> the webhook and reconciliation fill the gap"]
+src = "std"
+
+[[case]]
+id = "CASE-06"
+title = "Notification service"
+tp = ["dc-notify", "msg-queues", "dist-retry", "dist-ratelimit", "dist-idem"]
+kind = "classic"
+prompt = "Design a notification service that sends push, email and SMS for many product teams, honouring user preferences and limits."
+clarify = ["Transactional (password reset) vs marketing? Different priorities?", "Delivery guarantees, and is a duplicate worse than a miss?", "Scheduling, quiet hours, digests?"]
+numbers = ["Bursty: a campaign can be millions in minutes; transactional traffic must not wait behind it"]
+api = ["POST /notifications {user_id, template, data, channels, priority, dedup_key}", "GET /notifications/{id}/status"]
+data = ["templates, user preferences and quiet hours", "notification log with dedup_key UNIQUE and per-channel status"]
+design = ["Accept, validate, check preferences, then enqueue per channel and priority", "Channel workers call providers (APNs, FCM, an email service, an SMS gateway) with retries, backoff and a DLQ", "Per-user rate limits; dedup by key", "Provider failover per channel"]
+deep = ["Campaign burst starving password resets -> separate queues and worker pools by priority (a bulkhead)", "Duplicates on retry -> dedup key checked before send", "Delivery tracking -> provider callbacks update status"]
+fail = ["Email provider down -> fail over or hold in the queue; alert on DLQ depth", "Preference service down -> fail closed for marketing, open for security alerts"]
+src = "std"
+
+[[case]]
+id = "CASE-07"
+title = "Request-for-quote service for a bond trading venue"
+tp = ["dc-writeheavy", "dist-idem", "db-locking", "msg-eda", "dist-delivery", "dc-tradeoff"]
+kind = "domain"
+prompt = "Design a request-for-quote service: a client asks several dealers for a price on a bond, dealers respond within a time window, the client accepts one quote, and the trade is booked and reported."
+clarify = ["How many dealers per RFQ, and how long is the window?", "How do dealers connect: FIX or an API?", "Pre-trade credit and limit checks?", "Audit and regulatory reporting requirements?"]
+numbers = ["Low volume compared to consumer apps; latency and correctness matter more than throughput", "Every state change must be auditable"]
+api = ["Client: POST /rfqs, WebSocket updates of quotes, POST /rfqs/{id}/accept {quote_id}", "Dealers: FIX QuoteRequest, Quote, QuoteResponse messages"]
+data = ["rfq (id, client, instrument, side, size, state, expires_at)", "quote (rfq_id, dealer, price, valid_until)", "trade, plus an append-only rfq_event history"]
+design = ["An RFQ state machine: created, sent, quoting, accepted or expired, executed", "A FIX gateway for dealers; REST and WebSocket for the client front end", "Expiry timers (a scheduler or delayed messages)", "Credit and limit check before execution", "Execution writes the trade in one transaction; an outbox sends it to clearing and reporting"]
+deep = ["Two accepts race -> conditional update on the RFQ's state", "A quote arrives after expiry -> rejected by the state check", "Dealer resends -> FIX sequence numbers and PossDupFlag; dedup by quote ID", "Audit -> every state change appended to rfq_event"]
+fail = ["FIX session drops mid-RFQ -> resend request and gap fill on reconnect", "Clearing service down -> the outbox holds the trade until it's back"]
+src = "std"
+
+[[case]]
+id = "CASE-09"
+title = "Ride-sharing dispatch"
+tp = ["dc-ridesharing", "scale-realtime", "scale-redis", "db-shard", "dist-lock"]
+kind = "classic"
+prompt = "Design the core of a ride-sharing app: drivers report location, riders request a ride, the system matches them and tracks the trip."
+clarify = ["Cities and peak requests a second?", "How often do drivers send location?", "Pooling and surge pricing in scope?"]
+numbers = ["1M active drivers sending location every 4 seconds is 250k writes a second: in-memory, not the main database", "Matching reads are local: drivers within a few kilometres"]
+api = ["Driver: location updates over a persistent connection", "Rider: POST /rides, then live updates", "Driver: accept or decline offer"]
+data = ["Driver locations in a geo-index (geohash cells or Redis GEO), latest only", "Trips in a relational store with a state machine", "Location history to a log or object store for analytics"]
+design = ["Location service keeps the latest position per driver in a sharded geo-index", "Matching service queries nearby cells, ranks drivers, offers one at a time with a timeout", "Trip service owns the trip state machine", "Real-time updates to rider and driver over WebSockets"]
+deep = ["Two riders get the same driver -> an atomic claim on the driver (conditional update or a short lease)", "Hot cells downtown -> finer cells, shard by cell", "Driver goes offline mid-offer -> offer timeout, then the next driver"]
+fail = ["Location service node lost -> drivers repopulate it within seconds from their next updates", "Matching overloaded -> shed by region, widen the timeout"]
+src = "std"
+
+[[case]]
+id = "CASE-10"
+title = "News feed or aggregator"
+tp = ["dc-aggregator", "scale-cache", "msg-workers", "dist-consistency", "api-pagination"]
+kind = "classic"
+prompt = "Design a news feed: users follow sources or people and see a ranked, paginated feed of new posts."
+clarify = ["Follow counts: any accounts with millions of followers?", "Ranking or reverse-chronological?", "How fresh must the feed be?"]
+numbers = ["Reads far exceed writes", "A celebrity post fanned out on write could be millions of inserts"]
+api = ["GET /feed?cursor=", "POST /posts"]
+data = ["posts by author; follow graph; precomputed feed lists per user (cache)"]
+design = ["Fan-out on write for most authors: push post IDs into followers' cached feeds", "Fan-out on read for very large accounts: merge their posts at read time", "Ranking service scores candidates; cursor pagination over the result"]
+deep = ["The celebrity problem -> hybrid fan-out", "Inactive users -> don't precompute their feeds", "Edits and deletes -> store IDs in feeds, hydrate content at read time"]
+fail = ["Feed cache lost -> rebuild on read from the follow graph", "Fan-out workers lag -> the feed is stale but still served"]
+src = "std"
+
+[[case]]
+id = "CASE-11"
+title = "Seat booking with holds (BookMyShow)"
+tp = ["dc-booking", "db-locking", "dist-lock", "dist-idem", "dc-payments"]
+kind = "classic"
+prompt = "Design seat booking for cinemas or concerts: users pick specific seats, hold them while paying, and no seat is sold twice, even when a popular show opens."
+clarify = ["How long does a hold last?", "Peak: a big concert opening, how many users at once?", "Can a user hold several seats? Partial failure?"]
+numbers = ["A popular show: hundreds of thousands of users for a few thousand seats in minutes"]
+api = ["GET /shows/{id}/seats", "POST /holds {show_id, seat_ids} -> hold_id, expires_at", "POST /bookings {hold_id, payment}"]
+data = ["seat (show_id, seat_id, state available/held/booked, hold_id, held_until, version)"]
+design = ["Hold: one conditional update that moves all requested seats from available to held (all or nothing)", "Hold expiry: held_until checked on read, plus a sweeper that releases expired holds", "Payment confirms the hold into a booking; idempotent by hold_id", "A virtual waiting room in front for the opening rush"]
+deep = ["Two users grab the same seat -> conditional update; only one succeeds", "Redis SET NX EX for holds vs database rows -> the database stays the truth; Redis only as a fast filter", "Payment lands after the hold expired -> refund, or extend the hold while payment is in flight"]
+fail = ["The sweeper stops -> expired holds still count as free because reads check held_until", "Thundering herd at opening -> waiting room and queue tokens"]
+src = "std"
+
+[[case]]
+id = "CASE-12"
+title = "AI support assistant over company documents"
+tp = ["ai-design", "ai-rag", "ai-eval", "ai-safety", "ai-agents"]
+kind = "classic"
+prompt = "Design an assistant that answers customer-support questions from the company's documents and ticket history, escalating to a person when unsure."
+clarify = ["How many documents, and how often do they change?", "What does a wrong answer cost? Which topics must always escalate?", "Latency target and budget per question?"]
+numbers = ["Corpus size drives index size; changes a day drive re-indexing cost"]
+api = ["POST /ask {question, customer_id} -> answer, sources, confidence, escalate flag"]
+data = ["Chunks with embeddings and metadata (source, date, permissions)", "Conversation log with feedback"]
+design = ["Ingest: chunk, embed, index with metadata; re-index on change", "Retrieve: hybrid search (BM25 plus vectors), rerank, top few chunks", "Generate with citations; refuse or escalate below a confidence bar", "Guardrails: permission filtering at retrieval, PII redaction, prompt-injection checks on retrieved text", "Evals: a golden set of real questions scored before every prompt or model change"]
+deep = ["Hallucination -> answer only from retrieved sources, cite them, abstain when retrieval is weak", "Stale docs -> incremental re-indexing on change events", "Cost -> cache frequent answers, route easy questions to a smaller model"]
+fail = ["Model API down -> fall back to search results or a human queue", "Bad retrieval after a docs migration -> evals catch the drop before release"]
+src = "std"

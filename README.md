@@ -24,10 +24,10 @@ Most AI resume tools start from the job ad and work backwards. That's how resume
 | 4. Pick the best ones | Scores new jobs against your skills, experience and goals, and gives you a short list. | `/rank` |
 | 5. Apply | For one job: an honest fit report, the "can't claim" list, a one-page resume built from your facts and checked the way hiring software reads it, an optional cover letter, and a plan for closing any gaps. **You** send it; it never applies or emails anyone for you. | `/apply` |
 | 6. Keep track | Records where each application stands, drafts polite follow-ups for quiet ones, and keeps a copy of exactly what you sent. | `/outcome` |
-| 7. Prepare for interviews | A prep pack for each interview round, plus practice interviews: behavioural questions, a drill on your own resume, technical and coding questions, and system design. | `/interview`, `/mock-interview`, `/study-plan` |
+| 7. Prepare for interviews | A prep pack for each interview round, plus practice interviews: behavioural questions, a drill on your own resume, technical and coding questions, and system design. Share interview questions you've seen and it tells you what to prepare first; ask to be quizzed on system design, or taught a topic from the start, and it does. | `/interview`, `/mock-interview`, `/study-plan`, or just ask |
 | 8. Close the gaps | Shows what employers keep asking for that you don't have yet, suggests what to learn first, and plans one personal project that covers the most. A gap only counts as closed once you've done the work. | `/upskill` |
 
-There are also tools for checking a resume against outside reviews, simulating how recruiters' search tools see it, and a Europass CV for European employers. The full list is in [`docs/USAGE.md`](docs/USAGE.md).
+It also keeps each job application on track: a checklist of required steps that Claude is reminded of before it stops, so nothing is skipped. And it links talks, articles and other people's designs to your own work, so you can answer "why didn't you use X?" honestly. There are also tools for checking a resume against outside reviews, simulating how recruiters' search tools see it, and a Europass CV for European employers. The full list is in [`docs/USAGE.md`](docs/USAGE.md).
 
 ## Getting started
 

@@ -1,0 +1,53 @@
+# Track bases: one starting resume per kind of role, generated from 02-resume/resume.tex by tools/make_track.py.
+# Copy this file to 02-resume/tracks.toml (personal, git-ignored) and edit it. Most of each page is the master's
+# own facts and wording; a track changes only the headline, an optional summary, the bullet order per job
+# (which lead, which drop for room), the skills-line order and job locations.
+#
+#   python tools/make_track.py --pick "AI Engineer" [--location "Berlin"]     which track a posting starts from
+#   python tools/make_track.py ai --build                                     generate + build
+#   python tools/resume_check.py --track ai                                   check
+#
+# Every claim in a headline, summary or rewrite must trace to 01-career-facts like any resume line.
+#
+# [settings]
+#   default         the track for a title no pick phrase matches (usually the master)
+#   home_locations  regex of the places you live and work; a posting located elsewhere picks away_track
+#   away_track      e.g. a track that shows a job in another city or drops a local work-permit line
+#
+# Keys per track:
+#   pick         lower-case phrases; a posting title containing one selects the track (most matches wins)
+#   source       "master": the master itself, nothing generated
+#   headline     replaces the line under the name
+#   summary      a Summary section above Work Experience
+#   [<track>.location]  "Company as in \resumeHeading" = "City shown on this track"
+#   [<track>.order]     "Company" = [bullet keys]: a key is a unique piece of that bullet's source line; the bullets
+#                       come out in this order under one heading (sub-headings dropped), unlisted ones left out
+#   [<track>.rewrite]   key = "full \item text": the track's own wording of one master bullet (same facts)
+#   skills_order the skills lines (\singleItem names) in this order
+
+[settings]
+default = "backend"
+home_locations = "example city|example country|remote"
+away_track = "abroad"
+
+[backend]
+title = "Backend (the master)"
+source = "master"
+pick = ["backend", "back-end", "software engineer", "software developer", "java", "platform engineer"]
+
+[abroad]
+title = "Postings outside the home country: the master with the current job shown in its head-office city"
+pick = []
+
+[abroad.location]
+"Northwind Logistics" = "Head Office City"
+
+[ai]
+title = "Applied AI"
+pick = ["ai engineer", "applied ai", "machine learning", "ml engineer", "llm", "generative ai", "agentic"]
+headline = 'AI Software Engineer \textbar{} Claude Code, Agentic Workflows \textbar{} Java Back End'
+summary = '''Backend engineer who builds the team's \textbf{Claude Code} tooling alongside Java services.'''
+skills_order = ["AI Tooling", "Languages", "Backend", "Databases", "Testing and CI/CD"]
+
+[ai.order]
+"Northwind Logistics" = ["Claude Code", "tracking service", "REST APIs"]

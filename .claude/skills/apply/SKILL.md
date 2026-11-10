@@ -10,7 +10,7 @@ description: >
   draft in the tracker. Triggers on: /apply, apply to this job, tailor my resume, write a cover
   letter, job posting URL with "apply".
 argument-hint: "<posting url | pasted posting | seen_jobs key> | master | status"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python tools/divergence.py *), Bash(python3 tools/divergence.py *), Bash(python tools/build_resume.py *), Bash(python3 tools/build_resume.py *), Bash(python tools/resume_check.py *), Bash(python3 tools/resume_check.py *), Bash(python tools/screen_sim.py *), Bash(python3 tools/screen_sim.py *), Bash(python tools/tracker.py *), Bash(python3 tools/tracker.py *), Bash(python tools/gaps.py *), Bash(python3 tools/gaps.py *), Bash(python tools/robots_check.py *), Bash(python3 tools/robots_check.py *), Bash(bun run .agents/skills/*/cli/src/cli.ts *), WebFetch, WebSearch, Agent, AskUserQuestion
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python tools/pipeline.py *), Bash(python3 tools/pipeline.py *), Bash(python tools/make_track.py *), Bash(python3 tools/make_track.py *), Bash(python tools/evidence_scan.py *), Bash(python3 tools/evidence_scan.py *), Bash(python tools/wording_check.py *), Bash(python3 tools/wording_check.py *), Bash(python tools/divergence.py *), Bash(python3 tools/divergence.py *), Bash(python tools/build_resume.py *), Bash(python3 tools/build_resume.py *), Bash(python tools/resume_check.py *), Bash(python3 tools/resume_check.py *), Bash(python tools/screen_sim.py *), Bash(python3 tools/screen_sim.py *), Bash(python tools/tracker.py *), Bash(python3 tools/tracker.py *), Bash(python tools/gaps.py *), Bash(python3 tools/gaps.py *), Bash(python tools/robots_check.py *), Bash(python3 tools/robots_check.py *), Bash(bun run .agents/skills/*/cli/src/cli.ts *), WebFetch, WebSearch, Agent, AskUserQuestion
 ---
 
 # /apply - One application, from verified facts
@@ -30,6 +30,10 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python tools/divergence.py *)
 Shared: `03-applications/tracker.csv` (only through `tools/tracker.py`), `03-applications/resume-review-ledger.md`, `03-applications/company-research/`.
 
 Adapted from ai-job-search's `/apply` (MIT).
+
+**The path and when it's done.** The required steps live once, in `tools/pipeline.py` (`framework/system-flow.md`, path 3). `python tools/pipeline.py status <slug>` shows each step as done, missing, stale (the resume changed after it) or waived; `run <slug>` does the mechanical ones in one go (build, checker, cover-letter wording, recruiter search, grade-prep); `next <slug>` prints what's left. **An application is done only when `pipeline.py next <slug>` lists nothing in the draft phase**, or the candidate waived a step in `flow-waivers.md`. The hooks in `.claude/settings.json` remind a session that tries to stop early.
+
+**Before the fit analysis**, when `01-career-facts/evidence-inventory.toml` exists: `python tools/evidence_scan.py scan <slug>` (writes `evidence-scan.md`) and report every divergence and every matched item left off the page (`framework/evidence-scan.md`). **The resume starts from its track base** when `02-resume/tracks.toml` exists: `python tools/make_track.py --pick "<posting title>" --location "<location>"` names the track; copy `02-resume/tracks/<track>/resume.tex` (or the master for the default track).
 
 ## Standing rules
 
@@ -101,6 +105,8 @@ Start from the master `02-resume/resume.tex`, or from the closest earlier applic
 Write `03-applications/<slug>/resume.tex`.
 
 ## Step 4: Build and check (mandatory, repeat until clean)
+
+One command does the build, the checker and the screening search: `python tools/pipeline.py run <slug>`. The manual equivalents:
 
 ```bash
 python tools/build_resume.py <slug>
@@ -192,7 +198,8 @@ Then present, in this order:
 2. **Key decisions:** what was emphasised and why, what the reviewer changed, which gaps stay visible.
 3. **Files** written, and the tracker row.
 4. **Before sending:** the best-fit plan's § 1 items.
-5. **Next:** "Sent it? `/outcome <company> applied`: it records the date, archives what was sent and marks the facts used. Interview coming? `/interview <company>`."
+5. **Check the path:** `python tools/pipeline.py next <slug>` must list nothing in the draft phase before you report the draft as done.
+6. **Next:** "Sent it? `/outcome <company> applied`: it records the date, archives what was sent and marks the facts used. Interview coming? `/interview <company>`."
 
 For uploading, offer `python tools/build_resume.py <slug> --as <Firstname>_<Lastname>_Resume.pdf`, so the file name a recruiter sees is the candidate's name.
 

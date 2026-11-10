@@ -31,10 +31,17 @@ Most AI resume tools start from a job description and work backwards, which is h
 | Employer-targeted search for referrals and watched employers | `/scrape employer`, `/scrape referrals` | built |
 | Europass CV (one to two pages, LuaLaTeX) | `build_resume.py --template europass` | built |
 | Opt-in siloed skills: per-application skills-line additions at the candidate's request, registered and checked | `framework/siloed-skills.md`, `tools/divergence.py` | built (off by default) |
+| Track bases: one starting resume per kind of role, generated from the master | `tools/make_track.py`, `02-resume/tracks.toml` | built |
+| Required steps per application and for the master, with hooks that remind a session before it stops | `tools/pipeline.py`, `tools/flow_hook.py`, `framework/system-flow.md` | built |
+| Evidence scan: the whole inventory of your work against a posting or question; every divergence reported | `tools/evidence_scan.py`, `framework/evidence-scan.md` | built |
+| Approach graph: talks, papers and other people's designs linked to your work for trade-offs, hindsight and drills | `brain` skill, `tools/approach_graph.py` | built |
+| Interview question feed: what interviews ask, ranked by demand x your gap | `interview-feed` skill, `tools/question_feed.py` | built |
+| System design coach: cards with answer keys, spaced review, timed cases, study page | `system-design` skill, `tools/sysdesign.py`, `study/system-design/` | built |
+| Lesson decks (teach from zero, then test), low-level design and round mocks | `study/lessons/`, `study/low-level-design/`, `study/round-mocks.md` | built |
 
 ## Quick start
 
-Requires [Claude Code](https://claude.com/claude-code) and Python 3.10+. The search stage also needs [Bun](https://bun.sh); Indeed/Glassdoor search needs python-jobspy in its own virtual environment (see `.agents/skills/jobspy-search/SKILL.md`), and custom career sites need Chrome or Edge installed (`cd .agents/skills/browser-careers-search/cli && bun install`). The application stage builds resumes with XeLaTeX ([MiKTeX](https://miktex.org), [TeX Live](https://tug.org/texlive/) or MacTeX) and reads PDFs with PyMuPDF (`pip install pymupdf`) and, optionally, Poppler's `pdftotext` and pdf.js (`cd tools/pdfjs && bun install`, which adds an OpenResume-style parse to the checker).
+Requires [Claude Code](https://claude.com/claude-code) and Python 3.11+ (lesson decks also need Node.js). The search stage also needs [Bun](https://bun.sh); Indeed/Glassdoor search needs python-jobspy in its own virtual environment (see `.agents/skills/jobspy-search/SKILL.md`), and custom career sites need Chrome or Edge installed (`cd .agents/skills/browser-careers-search/cli && bun install`). The application stage builds resumes with XeLaTeX ([MiKTeX](https://miktex.org), [TeX Live](https://tug.org/texlive/) or MacTeX) and reads PDFs with PyMuPDF (`pip install pymupdf`) and, optionally, Poppler's `pdftotext` and pdf.js (`cd tools/pdfjs && bun install`, which adds an OpenResume-style parse to the checker).
 
 ```bash
 git clone <this repo> job-search-workspace
@@ -141,6 +148,41 @@ Every posting `/rank` and `/apply` read leaves its gaps (requirements your facts
 
 A gap closes only when the work is recorded as a confirmed fact in your ledger; until then it stays off your resume, and `tools/gaps.py close` refuses anything else.
 
+Where an application or the master stands, and what's left:
+
+```
+python tools/pipeline.py status acme_developer   # every step: done, missing, stale, waived
+python tools/pipeline.py run acme_developer      # build, checker, cover-letter wording, recruiter search
+python tools/pipeline.py next acme_developer     # only what's left
+python tools/pipeline.py run master              # the master and every track
+```
+
+A step you choose to skip goes in the application's `flow-waivers.md` (`- screen-grade: reason (you, date)`).
+
+Track bases (start from `templates/tracks.example.toml`, saved as `02-resume/tracks.toml`):
+
+```
+python tools/make_track.py --pick "Senior AI Engineer" --location "Berlin"   # which base a posting starts from
+python tools/make_track.py --all --build                                    # regenerate and build every track
+```
+
+Your work as a graph (start from the examples in `templates/`):
+
+```
+python tools/evidence_scan.py scan acme_developer   # every item of your work against the posting
+python tools/evidence_scan.py ask "Tell me about a time you fixed a production issue"
+python tools/approach_graph.py show NW-TRACKING     # outside ideas linked to one work item, with drills
+```
+
+These skills start on their own when you ask in plain words:
+
+| You say | What runs |
+| --- | --- |
+| "I watched this talk on outbox patterns", "why didn't I use Kafka?", "what would I do differently?" | `brain` |
+| "here are questions from my friend's interview", "what should I prepare?", "drill me", "I was asked about X today" | `interview-feed` |
+| "quiz me on caching", "mock design round", "explain consistent hashing", "cheat sheet for Kafka" | `system-design` |
+| "teach me React from the start", "run my low-level design mock" | lesson decks, `study/` mock keys |
+
 When the mock bank is built:
 
 ```
@@ -201,7 +243,7 @@ If you use this for your own search, keep your copy private or rely on the ignor
 .claude/skills/study-plan/      /study-plan: diagnostic, weekly plan, refreshers, progress
 .claude/agents/                 posting-screener, career-site-onboarder, careers-recon, jd-worker, resume-grader
 .agents/skills/<portal>/        portal CLIs: SKILL.md, url-reference.md, cli/ (Bun)
-framework/                      fit framework, resume rules, resume checker, siloed skills, gap logging, web research, decision log
+framework/                      fit framework, resume rules, resume checker, siloed skills, gap logging, web research, decision log, system flow, evidence scan, brain, interview feed
 templates/resume/deedy/         one-page resume template (fictional sample, fonts, licences)
 templates/resume/europass/      Europass CV template (fictional sample; CTAN europasscv class)
 tools/tracker.py                the application tracker, written only through it
@@ -218,6 +260,20 @@ tools/rank_state.py             /rank's state helper (and the ranked gaps for /u
 tools/job_key.py                dedup key for a posting
 tools/robots_check.py           robots.txt check before fetching
 tools/privacy_check.py          personal-data guard
+tools/wording_check.py          machine-sounding wording in bullets, letters and answers
+tools/make_track.py             track bases from the master and tracks.toml
+tools/pipeline.py               required steps per application and for the master
+tools/flow_hook.py              hooks: remind a session of open steps (.claude/settings.json)
+tools/evidence_scan.py          the whole evidence inventory against a posting or question
+tools/approach_graph.py         outside ideas linked to your work
+tools/question_feed.py          interview question feed: demand x gap
+tools/sysdesign.py              system design coach
+tools/lesson_deck.py            builds lesson decks
+.claude/skills/brain/           the approach graph, run on intent
+.claude/skills/interview-feed/  the question feed, run on intent
+.claude/skills/system-design/   the system design coach, run on intent
+study/                          shared study material: topic taxonomy, system design bank, lesson decks, mock keys
+templates/*.example.*           fictional starting files: tracks, evidence inventory, tech bridges, approach graph, questions, design review ledger
 hooks/pre-commit                runs the guard
 tests/                          unit tests for the tools (python -m unittest discover -s tests -t .)
 AGENTS.md                       instructions for any AI agent asked to change the system
@@ -231,7 +287,7 @@ decision-log.md                 decisions and dead ends between sessions (person
 02-resume/                      master resume (personal)
 03-applications/                tracker, review ledger, one folder per application (personal)
 05-upskilling/                  gap tracker, keywords, project plan, reports, sources (personal)
-06-interview-prep/              stories, mock bank, answer keys, log (personal)
+06-interview-prep/              stories, mock bank, answer keys, log, approach graph, question feed, coach log (personal)
 07-markets/<cc>/                market research, employers, search plan per country (personal)
 08-search/                      seen postings, saved texts, run reports (personal)
 ```

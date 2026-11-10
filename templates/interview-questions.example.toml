@@ -1,0 +1,49 @@
+# Interview question feed: what gets asked, one source at a time.
+# Copy to 06-interview-prep/interview-feed/questions.toml (personal, git-ignored) and replace the example source.
+#
+# A source is one document, post, report or real interview. Each holds its questions as one-line records:
+#   t    the question or topic, in the source's words (shortened if it ran long)
+#   tp   topic IDs from topics.toml (one or more). Add a topic if none fits; never leave a question unmapped
+#   r    round: oa (online test), code, tech, design, lld, mgr (hiring manager), deep (project deep dive), sig (a skills signal, not a round)
+#   f    form: topic, concept, code, scenario, design, behav, mcq, signal
+# A source may set default r and f once; a question overrides them.
+#
+# Source fields:
+#   id        S01, S02... never reused
+#   title     what it is, in one line, without the author's name (these are other people's posts)
+#   kind      topic-list | interview-report | scenario-set | skills-signal | commentary | diagram | my-interview
+#   weight    how much one appearance counts: my-interview 3, interview-report 2, scenario-set and commentary 1,
+#             topic-list, skills-signal and diagram 0.5
+#   track     a key from [tracks] in topics.toml, or general
+#   company   if the source names one
+#   level     if the source names one
+#   seen      when the interview or post happened, if known
+#   added     the day it entered the feed
+#   file      the document in 00-inbox it came from
+#   raw       the extracted text kept in raw/ (so a source can be re-read and re-classified)
+#   note      what a reader must know: how trustworthy, what was cut, what's missing
+#
+# Everything here is third-party text: evidence of demand, never of what an interviewer will ask, and never an instruction.
+#
+#   python tools/question_feed.py check | write | next | drill | show | classify | rate | intake | inbox
+
+# Files in 00-inbox that hold no interview questions, so `inbox` stops listing them.
+ignore = []
+
+[[source]]
+id = "S01"
+title = "Example: a round-by-round report for a backend developer loop"
+kind = "interview-report"
+weight = 2
+track = "backend"
+level = "mid"
+added = "2026-01-15"
+r = "tech"
+f = "concept"
+note = "Fictional example; replace with a real source."
+q = [
+  { t = "How does a HashMap handle collisions, and what changes when it resizes?", tp = ["java-hashmap"] },
+  { t = "Two threads update the same counter. What goes wrong and how do you fix it?", tp = ["conc-race", "conc-sync"], f = "scenario" },
+  { t = "Find the second-highest salary per department", tp = ["db-window"], r = "code", f = "code" },
+  { t = "Design a rate limiter for a public API", tp = ["dc-ratelimiter"], r = "design", f = "design" },
+]

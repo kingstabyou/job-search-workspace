@@ -8,7 +8,7 @@ description: >
   candidate to pick from. Triggers on: /resume-review, review my resume, Resume Worded / Jobscan said,
   score my resume, make my bullets more impactful, bullet bank.
 argument-hint: "[<company>_<role>] [--jd FILE] [--report FILE] | bullets [<company>_<role>,...]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python tools/build_resume.py *), Bash(python3 tools/build_resume.py *), Bash(python tools/resume_check.py *), Bash(python3 tools/resume_check.py *), Bash(python tools/screen_sim.py search *), Bash(python3 tools/screen_sim.py search *), Bash(python tools/bullet_bank.py *), Bash(python3 tools/bullet_bank.py *), Bash(python tools/gaps.py *), Bash(python3 tools/gaps.py *), Bash(python tools/divergence.py list *), Bash(python3 tools/divergence.py list *), Bash(python tools/divergence.py check *), Bash(python3 tools/divergence.py check *), Bash(pdftotext *)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python tools/pipeline.py *), Bash(python3 tools/pipeline.py *), Bash(python tools/make_track.py *), Bash(python3 tools/make_track.py *), Bash(python tools/wording_check.py *), Bash(python3 tools/wording_check.py *), Bash(python tools/build_resume.py *), Bash(python3 tools/build_resume.py *), Bash(python tools/resume_check.py *), Bash(python3 tools/resume_check.py *), Bash(python tools/screen_sim.py search *), Bash(python3 tools/screen_sim.py search *), Bash(python tools/bullet_bank.py *), Bash(python3 tools/bullet_bank.py *), Bash(python tools/gaps.py *), Bash(python3 tools/gaps.py *), Bash(python tools/divergence.py list *), Bash(python3 tools/divergence.py list *), Bash(python tools/divergence.py check *), Bash(python3 tools/divergence.py check *), Bash(pdftotext *)
 ---
 
 # /resume-review - Score and fix a resume the way checkers do
@@ -28,6 +28,8 @@ What the checker measures, and what no local tool can do: `framework/resume-chec
 ## Step 1: Build and score
 
 Build only when the PDF is older than the `.tex`.
+
+`python tools/pipeline.py run <slug>` (or `run master`) does all of Step 1 at once; for the master it also regenerates and checks every track in `02-resume/tracks.toml`. The review is done when `python tools/pipeline.py next <slug | master>` lists nothing in the draft phase (`framework/system-flow.md`).
 
 ```bash
 python tools/build_resume.py [<slug>]                         # must report the template's page goal

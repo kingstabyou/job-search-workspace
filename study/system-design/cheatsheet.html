@@ -1,0 +1,771 @@
+<title>System Design Recap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the field-manual series . Sticky chapter rail; one reading column on graph paper; copper for this volume, crimson for claim cautions. */
+:root{
+  --paper:#f5f7f8; --sheet:#ffffff; --grid:#e5eaec; --ink:#18242b; --muted:#5a6a72; --rule:#d3dce0;
+  --accent:#a2491a; --accent-soft:#f8ebe1; --ok:#1f7a4d; --ok-soft:#e3f3ea; --warn:#a3263a; --warn-soft:#f9e8eb;
+  --code-bg:#f0f4f5;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0f1518; --sheet:#151d21; --grid:#1b252a; --ink:#e2eaed; --muted:#93a4ab; --rule:#2a373d;
+  --accent:#f0a275; --accent-soft:#3a2417; --ok:#5fcf96; --ok-soft:#16301f; --warn:#f2919f; --warn-soft:#3a1820;
+  --code-bg:#0e1417; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0f1518; --sheet:#151d21; --grid:#1b252a; --ink:#e2eaed; --muted:#93a4ab; --rule:#2a373d;
+  --accent:#f0a275; --accent-soft:#3a2417; --ok:#5fcf96; --ok-soft:#16301f; --warn:#f2919f; --warn-soft:#3a1820;
+  --code-bg:#0e1417; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--paper);color:var(--ink);font:16px/1.6 var(--f-body);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--sheet)}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--sheet);border-bottom:1px solid var(--rule)}
+header.top .in{max-width:920px;margin:0 auto;padding-block:12px 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.titlerow{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap}
+h1{font:700 1.5rem/1.1 var(--f-display);margin:0}
+.prog{font:.82rem var(--f-mono);color:var(--muted)}
+.prog b{color:var(--ink)}
+nav.rail{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+nav.rail a{flex:none;font:600 .78rem var(--f-mono);text-decoration:none;color:var(--muted);border:1px solid var(--rule);border-radius:14px;padding:3px 10px;white-space:nowrap}
+nav.rail a span{color:var(--accent)}
+nav.rail a.done{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.wrap{max-width:920px;margin:0 auto;padding-block:20px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:20px;min-width:0}
+section.ch{scroll-margin-top:120px}
+h2{font:700 1.35rem/1.2 var(--f-display);margin:0 0 4px;text-wrap:balance;display:flex;gap:10px;align-items:baseline}
+h2 .n{font:600 .85rem var(--f-mono);color:var(--accent)}
+.why{color:var(--muted);margin:0 0 10px}
+h3{font:700 1.02rem/1.3 var(--f-display);margin:22px 0 6px;text-wrap:balance}
+h4{font:600 .74rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+p,li{max-width:72ch}
+p{margin:6px 0}
+ul,ol{padding-left:1.25em;margin:6px 0}
+li{margin:3px 0}
+a{color:var(--accent)}
+code{font:.86em var(--f-mono);background:var(--code-bg);padding:1px 4px;border-radius:3px}
+pre{margin:8px 0;background:var(--code-bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;overflow-x:auto}
+pre code{background:none;padding:0;font-size:.83rem;line-height:1.55}
+pre.mermaid{background:var(--sheet);text-align:center}
+.tbl{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--rule)}
+th{font:600 .72rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+td.num,.num{font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:.85rem}
+td:first-child{font-weight:600}
+.note{background:var(--warn-soft);border-radius:6px;padding:8px 12px;margin:10px 0}
+.note b:first-child{font:600 .74rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--warn);margin-right:6px}
+.tip{background:var(--accent-soft);border-radius:6px;padding:8px 12px;margin:10px 0}
+.tip b:first-child{font:600 .74rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+.angle{border:1px solid var(--accent);border-radius:6px;padding:8px 12px;margin:12px 0}
+.angle > b:first-child{display:block;font:600 .74rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.angle .care{color:var(--warn)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two > *{min-width:0}
+@media (max-width:720px){.two{grid-template-columns:1fr}}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:10px 0}
+.case{border:1px solid var(--rule);border-radius:6px;padding:10px 12px;min-width:0;display:grid;gap:4px;align-content:start}
+.case h4{margin:0;color:var(--accent)}
+.case .t{font:700 1rem/1.25 var(--f-display)}
+.case p{margin:0;font-size:.92rem}
+.case .k{font:600 .7rem var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.cmd{font:.84rem/1.6 var(--f-mono)}
+.check{border-top:2px solid var(--accent);margin-top:22px;padding-top:10px}
+.check > h3{margin-top:0;color:var(--accent)}
+.q{border-bottom:1px solid var(--rule);padding:8px 0;display:grid;gap:4px}
+.q summary{cursor:pointer;font-weight:600}
+.q .ans{background:var(--ok-soft);border-radius:6px;padding:8px 12px;margin-top:6px}
+.q .ans ul{margin:2px 0}
+.q label{font:.8rem var(--f-mono);color:var(--muted);display:flex;gap:8px;align-items:center;cursor:pointer}
+.q input{width:16px;height:16px;accent-color:var(--ok)}
+.q.done summary{color:var(--ok)}
+a:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<header class="top"><div class="in">
+  <div class="titlerow"><h1>System Design Recap</h1><span class="prog" id="prog">Questions answered <b>0</b></span></div>
+  <nav class="rail" id="rail" aria-label="Chapters">
+    <a href="#c1"><span>1</span> The interview</a>
+    <a href="#c2"><span>2</span> Traffic and caching</a>
+    <a href="#c3"><span>3</span> Data</a>
+    <a href="#c4"><span>4</span> Messaging</a>
+    <a href="#c5"><span>5</span> Consistency and resilience</a>
+    <a href="#c6"><span>6</span> APIs and auth</a>
+    <a href="#c7"><span>7</span> Services and migration</a>
+    <a href="#c8"><span>8</span> Cases</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section class="sheet" id="start">
+  <p class="why">A recap of system design for interviews, built from standard material and third-party study notes rewritten in plain words. It goes with a coach: 109 question cards and 11 design cases in <code>study/system-design/</code>, quizzed by <code>tools/sysdesign.py</code>.</p>
+  <div class="two">
+    <div>
+      <h4>How to use it</h4>
+      <ol>
+        <li>Read a chapter, then answer its <b>Check yourself</b> questions before opening them. Tick the ones you could answer.</li>
+        <li>Ask Claude to quiz you: "quiz me on caching", "test my weak spots", "drill me on Kafka". Cards are picked by what interviews ask and where you score lowest, graded 0 to 2, and come back for review on a schedule.</li>
+        <li>Run a timed mock: "mock design round" or "give me a design case". Chapter 8 lists the cases and the rubric.</li>
+      </ol>
+    </div>
+    <div>
+      <h4>From the terminal</h4>
+      <p class="cmd">python tools\sysdesign.py next<br>python tools\sysdesign.py quiz -n 5<br>python tools\sysdesign.py case CASE-02<br>python tools\sysdesign.py sheet caching<br>python tools\sysdesign.py status</p>
+    </div>
+  </div>
+  <div class="note"><b>Claim rule</b>Everything on this page is general engineering knowledge, not anyone's record. Knowing a pattern never makes it claimable: say "we did" only where your own knowledge base says so, and "I would" for the rest.</div>
+</section>
+
+<!-- ======================= 1 ======================= -->
+<section class="sheet ch" id="c1">
+  <h2><span class="n">1</span> The interview</h2>
+  <p class="why">Most candidates who fail know the components. They fail on structure: no requirements, no numbers, no trade-offs, and a clock that runs out mid-diagram.</p>
+  <h3>The 45 minutes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>Min</th><th>What you produce</th><th>What they're scoring</th></tr></thead>
+    <tbody>
+      <tr><td>Clarify</td><td class="num">5</td><td>Functional requirements (3 to 5), non-functional ones, what's out of scope</td><td>Do you design for a problem or for a buzzword?</td></tr>
+      <tr><td>Estimate</td><td class="num">3–5</td><td>Average and peak QPS, read/write ratio, storage over the retention period, bandwidth</td><td>Do the numbers drive your choices?</td></tr>
+      <tr><td>API and data</td><td class="num">10</td><td>Endpoints with their key fields; tables or documents with keys and indexes</td><td>Do you model access patterns?</td></tr>
+      <tr><td>High-level design</td><td class="num">10</td><td>One request path drawn end to end, then the others</td><td>Is it complete and simple?</td></tr>
+      <tr><td>Deep dive</td><td class="num">10–15</td><td>The one or two hard parts, picked with the interviewer</td><td>Depth, and trade-offs said out loud</td></tr>
+      <tr><td>Wrap-up</td><td class="num">3–5</td><td>Bottlenecks, failure modes, monitoring, what you'd do next</td><td>Do you know where it breaks?</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Clarifying checklist</h4>
+  <ul>
+    <li><b>Users and scale:</b> daily active users, requests each, peak multiplier, growth.</li>
+    <li><b>Per operation:</b> latency target, consistency needed (a balance must be exact; a like count can lag), durability (can it be lost?).</li>
+    <li><b>Availability:</b> how many nines, and what the user sees when something's down.</li>
+    <li><b>Shape:</b> read-heavy or write-heavy, one region or many, mobile clients, security and compliance.</li>
+  </ul>
+  <h3>Estimation</h3>
+  <div class="two">
+    <div class="tbl"><table>
+      <thead><tr><th>A day of</th><th>Is about</th></tr></thead>
+      <tbody>
+        <tr><td>Seconds</td><td class="num">86,400 ≈ 10⁵</td></tr>
+        <tr><td>1 M requests</td><td class="num">12 / s</td></tr>
+        <tr><td>100 M requests</td><td class="num">1,200 / s</td></tr>
+        <tr><td>1 B requests</td><td class="num">12,000 / s</td></tr>
+        <tr><td>1 KB × 1 M rows</td><td class="num">1 GB</td></tr>
+        <tr><td>1 KB × 1 B rows</td><td class="num">1 TB</td></tr>
+      </tbody>
+    </table></div>
+    <div>
+      <ul>
+        <li><b>Peak</b> is 2 to 10 times the average. Say which you assume.</li>
+        <li><b>Storage</b> = items a day × size × days kept × replicas (usually 3).</li>
+        <li><b>Round hard.</b> 86,400 becomes 100,000. Nobody scores the third digit.</li>
+        <li>Use the numbers: "23k writes a second is past one PostgreSQL primary, so I'll partition" is the point of estimating.</li>
+      </ul>
+    </div>
+  </div>
+  <h4>Latency numbers (orders of magnitude)</h4>
+  <div class="tbl"><table>
+    <thead><tr><th>Operation</th><th>Time</th><th>So</th></tr></thead>
+    <tbody>
+      <tr><td>Memory read</td><td class="num">~100 ns</td><td>An in-process cache hit is nearly free</td></tr>
+      <tr><td>SSD random read</td><td class="num">~0.1 ms</td><td>About 1,000 times a memory read</td></tr>
+      <tr><td>Round trip, same datacenter</td><td class="num">~0.5 ms</td><td>A Redis call costs the network, not the lookup</td></tr>
+      <tr><td>Disk seek (spinning)</td><td class="num">~10 ms</td><td>Why sequential writes (logs, LSM trees) win</td></tr>
+      <tr><td>Round trip, across continents</td><td class="num">~150 ms</td><td>Why CDNs and regional copies exist</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Availability</h4>
+  <div class="tbl"><table>
+    <thead><tr><th>Target</th><th>Down a year</th><th>Down a month</th></tr></thead>
+    <tbody>
+      <tr><td>99%</td><td class="num">3.65 days</td><td class="num">7.3 h</td></tr>
+      <tr><td>99.9%</td><td class="num">8.8 h</td><td class="num">44 min</td></tr>
+      <tr><td>99.99%</td><td class="num">53 min</td><td class="num">4.4 min</td></tr>
+      <tr><td>99.999%</td><td class="num">5.3 min</td><td class="num">26 s</td></tr>
+    </tbody>
+  </table></div>
+  <p>Dependencies called <b>in series multiply</b>: three 99.9% services in a chain give about 99.7%. Redundant copies <b>in parallel</b> fail together only if all fail: two 99% copies give 1 − 0.01² = 99.99%, if their failures are independent.</p>
+  <h3>Start simple, add on demand</h3>
+  <p>Begin with stateless app servers and one relational database. Add each tool when a requirement forces it, and say which requirement.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>When you hit</th><th>Add</th><th>And pay with</th></tr></thead>
+    <tbody>
+      <tr><td>Repeated reads of the same data</td><td>Cache (Redis, or in-process)</td><td>Staleness, invalidation logic</td></tr>
+      <tr><td>Read volume past one database</td><td>Read replicas</td><td>Replication lag</td></tr>
+      <tr><td>Write volume past one primary</td><td>Sharding, or a write-optimized store</td><td>Cross-shard queries and transactions</td></tr>
+      <tr><td>Slow work inside a request</td><td>Queue and workers</td><td>Eventual consistency, retries, duplicates</td></tr>
+      <tr><td>Fuzzy or faceted text search</td><td>Search engine fed by CDC</td><td>A second copy that lags</td></tr>
+      <tr><td>Replayable high-volume events</td><td>Kafka</td><td>A cluster to run, partition design</td></tr>
+      <tr><td>Big files</td><td>Object storage and a CDN</td><td>Signed URLs, egress cost</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tip"><b>Say it</b>"I'd pick X because of requirement R. It costs us C. If R changed to R′, I'd switch to Y." One sentence like that per decision is what the deep dive is scored on.</div>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c1-1"><details><summary>What are the steps of a 45-minute design interview, and roughly how long does each get?</summary><div class="ans">Clarify (5), estimate (3–5), API and data model (10), high-level design (10), deep dive on one or two hard parts (10–15), wrap-up with bottlenecks and failures (3–5). Drawing boxes before agreeing the requirements and scale is the classic miss.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c1-2"><details><summary>50 M daily users send 40 messages each, 100 bytes a message, kept 5 years. Writes a second and total storage?</summary><div class="ans">2 B messages a day ≈ 23k writes/s on average, maybe 100k at peak. 200 GB a day, ~73 TB a year, ~365 TB over 5 years, ~1.1 PB with 3 replicas: a horizontally scalable store.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c1-3"><details><summary>Your API calls two dependencies in series, each 99.9% available. What can you promise, and how would you raise it?</summary><div class="ans">About 99.8% (0.999 × 0.999), before your own failures. Raise it by making calls parallel or optional (fallbacks, cached answers), running redundant copies, and removing a hop that isn't needed.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c1-4"><details><summary>A colleague wants Kafka, Redis, Elasticsearch and Kubernetes for an internal tool with 200 users. Your answer?</summary><div class="ans">One service and one relational database. Each tool comes in when a specific problem demands it: shared fast state → Redis; fuzzy search → a search engine; replayable high-volume events → Kafka; many services to schedule → Kubernetes. Adding them early buys operations, upgrades and failure modes with nothing in return.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 2 ======================= -->
+<section class="sheet ch" id="c2">
+  <h2><span class="n">2</span> Traffic and caching</h2>
+  <p class="why">Everything between the user and your code, and the copies that keep reads off the database.</p>
+  <pre class="mermaid">
+flowchart LR
+  C["Client"] --> CDN["CDN: static files, media"]
+  C --> LB["Load balancer"]
+  LB --> GW["API gateway: auth, rate limits, routing"]
+  GW --> A["Service A"]
+  GW --> B["Service B"]
+  A --> R[("Redis cache")]
+  A --> DB[("Primary DB")]
+  DB -.-> RR[("Read replica")]
+  B --> Q["Queue"] --> W["Workers"]
+  C -. "pre-signed URL" .-> OS[("Object storage")]
+  CDN --> OS
+  </pre>
+  <h3>Proxy, load balancer, gateway</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Component</th><th>The question it answers</th><th>Typical jobs</th></tr></thead>
+    <tbody>
+      <tr><td>Reverse proxy</td><td>Where should I forward this?</td><td>Hides backends, terminates TLS, caches static content, compresses</td></tr>
+      <tr><td>Load balancer</td><td>Which healthy copy gets this?</td><td>Spreads load over identical replicas, health checks, removes dead ones</td></tr>
+      <tr><td>API gateway</td><td>Which service gets this, under which policies?</td><td>Path routing, authentication, rate limits, request logging</td></tr>
+    </tbody>
+  </table></div>
+  <p>One product can do all three (nginx, Envoy, Kong, Traefik). The usual chain: CDN, external load balancer, gateway, internal load balancer, service instances.</p>
+  <div class="two">
+    <div>
+      <h4>Layer 4 vs layer 7</h4>
+      <ul>
+        <li><b>L4</b> balances TCP connections by address and port. Fast, protocol-agnostic, keeps a long connection pinned to one server.</li>
+        <li><b>L7</b> reads HTTP: routes by path or header, terminates TLS, can retry. Costs more CPU, and must pass the WebSocket upgrade.</li>
+        <li><b>TCP</b> for anything that must arrive (APIs, payments). <b>UDP</b> where a late packet is useless (live video, voice, games).</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Balancing algorithms</h4>
+      <ul>
+        <li><b>Round robin:</b> identical servers, uniform requests.</li>
+        <li><b>Least connections:</b> uneven or long requests, WebSockets.</li>
+        <li><b>Weighted:</b> servers of different sizes.</li>
+        <li><b>IP hash / sticky sessions:</b> the server holds state. Uneven load (many users behind one NAT); sessions die with the server.</li>
+        <li><b>Consistent hashing:</b> caches and shards, where moving a key is expensive.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>No single point of failure</h3>
+  <ul>
+    <li>Walk the path and ask "what if this dies?" for each box: load balancer, gateway, database primary, cache, DNS, the region, the deploy pipeline.</li>
+    <li><b>Active-passive:</b> a standby takes over (floating IP, DNS, or a consensus-elected leader). Simple, but the standby sits idle and failover takes seconds.</li>
+    <li><b>Active-active:</b> all copies serve. Better use of capacity; writes in two places need conflict handling.</li>
+    <li>Health checks every few seconds; an instance that fails is taken out automatically.</li>
+  </ul>
+  <h3>Scaling out</h3>
+  <ul>
+    <li><b>Vertical</b> (bigger machine): no code change; a hard ceiling, a single point of failure, expensive at the top.</li>
+    <li><b>Horizontal</b> (more machines): near-linear capacity plus redundancy. Precondition: <b>stateless app servers</b>, with sessions, caches and uploads in shared stores.</li>
+    <li>More servers that don't help mean a <b>shared bottleneck</b>: database CPU, locks or connections (8 servers × pool size can exceed what the database accepts), a hot row, a single consumer, a slow downstream. Measure by tier: utilization, saturation, errors (USE).</li>
+    <li>High latency with idle CPU means <b>waiting</b>: locks, pool waits, thread queues, GC pauses, a slow dependency. Look at traces, pool metrics, thread dumps, and whatever else runs at that hour.</li>
+  </ul>
+  <h3>Files, CDNs and pre-signed URLs</h3>
+  <ul>
+    <li>Blobs go to <b>object storage</b> (S3, GCS, Azure Blob); the database keeps the metadata you query (owner, title, key, size).</li>
+    <li><b>Upload:</b> the API returns a time-limited pre-signed URL; the client uploads directly; then sends the object key. API servers never carry the bytes.</li>
+    <li><b>Download:</b> pre-signed GET URLs through a CDN, with HTTP range requests for seeking and resuming.</li>
+    <li>Large files: multipart or resumable uploads. Processing (virus scan, transcoding, thumbnails) is triggered by the upload event and runs in workers.</li>
+  </ul>
+  <h3>Consistent hashing</h3>
+  <p><code>hash(key) % N</code> moves almost every key when N changes. Consistent hashing puts servers and keys on a ring, and a key belongs to the next server clockwise: adding a server moves only about 1/N of the keys. <b>Virtual nodes</b> (many points per server) even out the load and spread a dead server's keys over all the survivors. Used by DynamoDB, Cassandra, and client-side cache sharding.</p>
+  <h3>Caching</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Pattern</th><th>How</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Cache-aside</td><td>Read cache; on a miss read the DB and fill; on write, update the DB then delete the key</td><td>The usual default. First read after a change is a miss</td></tr>
+      <tr><td>Read-through</td><td>The cache library loads from the DB on a miss</td><td>Simpler callers; same staleness rules</td></tr>
+      <tr><td>Write-through</td><td>Write cache and DB together</td><td>Fresh reads; slower writes</td></tr>
+      <tr><td>Write-behind</td><td>Write the cache, flush to the DB later</td><td>Fast writes; data lost if the cache dies first</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Invalidate on the write</b> that changes the data; keep a TTL as the backstop for a missed invalidation. Delete <b>after</b> the commit, or a concurrent read refills the old value.</li>
+    <li><b>Stampede</b> (a hot key expires, everyone misses at once): single-flight rebuild, early or probabilistic refresh, jittered TTLs, serve-stale-while-revalidate.</li>
+    <li><b>Eviction:</b> bound every cache. LRU is the default; LFU keeps popular items; Caffeine uses W-TinyLFU. Sort data by lifecycle: live state stays, finished state leaves, reference data can be reloaded.</li>
+    <li><b>Redis is good for</b> caches, sessions, atomic counters (rate limits), sorted sets (leaderboards), short leases, pub/sub, presence with TTLs. <b>Not</b> the primary store for money: persistence can lose recent writes, and one slow command blocks the rest.</li>
+  </ul>
+  <h3>Real time</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Technique</th><th>How</th><th>Fits</th></tr></thead>
+    <tbody>
+      <tr><td>Polling</td><td>Ask every N seconds</td><td>Rare changes; simplest; latency up to N</td></tr>
+      <tr><td>Long polling</td><td>Server holds the request until data arrives</td><td>Occasional pushes without new infrastructure</td></tr>
+      <tr><td>Server-sent events</td><td>One long HTTP response, server to client</td><td>Live feeds, notifications, one direction</td></tr>
+      <tr><td>WebSocket</td><td>One persistent two-way connection</td><td>Chat, collaboration, live trading screens</td></tr>
+    </tbody>
+  </table></div>
+  <p>WebSocket servers are stateful: a connection lives on one server. Put them behind an L4 or WebSocket-aware balancer using least connections; keep a <b>registry</b> (user → server, in Redis with a heartbeat-refreshed TTL) and a pub/sub channel between servers so server 3 can reach a user on server 7. Offline users get an inbox and a push notification.</p>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c2-1"><details><summary>Users upload 15 MB videos through your API servers and their network cards are saturated. Redesign the path.</summary><div class="ans">Pre-signed upload URL from the API; the client uploads straight to object storage and sends back only the key; the API stores metadata. Downloads via pre-signed URLs through a CDN with range requests. Large files chunked or resumable; transcoding triggered by the upload event.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c2-2"><details><summary>Why does <code>hash(key) % N</code> fall apart when you add a cache node, and what fixes it?</summary><div class="ans">Changing N changes almost every remainder, so nearly every key moves and the cache empties. Consistent hashing on a ring moves only about 1/N of the keys; virtual nodes spread load and a dead node's keys evenly.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c2-3"><details><summary>Booked rooms show as available for up to 5 minutes after a booking. Where's the bug?</summary><div class="ans">The availability cache only expires by TTL and is never invalidated on the write. Delete or update the key after the booking commits (not before); keep the TTL as a backstop. The booking-time database check stays the source of truth.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c2-4"><details><summary>You doubled the app servers from 4 to 8 and throughput barely moved. What do you check?</summary><div class="ans">A shared bottleneck: database CPU, locks or connection limits (8 × pool size), a hot row, a single consumer, a downstream API. Measure utilization and saturation per tier and fix the saturated one; more app servers only help when the app tier is the limit.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c2-5"><details><summary>A hot cache key expires and the database falls over. Name three fixes.</summary><div class="ans">Single-flight (one request rebuilds, the rest wait or get stale data); refresh early before expiry; jitter TTLs so keys don't expire together; serve stale while revalidating.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 3 ======================= -->
+<section class="sheet ch" id="c3">
+  <h2><span class="n">3</span> Data</h2>
+  <p class="why">Pick the store from the access pattern, then defend correctness under concurrency. Most deep dives end up here.</p>
+  <h3>Seven kinds of store</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Kind</th><th>Examples</th><th>Good for</th><th>Weak at</th></tr></thead>
+    <tbody>
+      <tr><td>Relational</td><td>PostgreSQL, Oracle, MySQL</td><td>Transactions, constraints, joins, ad-hoc queries. The default</td><td>Write volume past one primary</td></tr>
+      <tr><td>Key-value</td><td>Redis, DynamoDB</td><td>Lookup by key: sessions, carts, counters</td><td>Queries on anything but the key</td></tr>
+      <tr><td>Document</td><td>MongoDB</td><td>Nested records read whole: catalogs, profiles</td><td>Joins and cross-document integrity</td></tr>
+      <tr><td>Wide-column</td><td>Cassandra, ScyllaDB</td><td>Huge write rates, time-ordered data per key: chat, events</td><td>Queries not planned around the partition key</td></tr>
+      <tr><td>Graph</td><td>Neo4j</td><td>Many-hop relationships: fraud rings, recommendations</td><td>Bulk aggregation</td></tr>
+      <tr><td>Search</td><td>Elasticsearch, OpenSearch</td><td>Full-text, fuzzy and faceted search</td><td>Being the source of truth</td></tr>
+      <tr><td>Vector</td><td>pgvector, Pinecone</td><td>Similarity search over embeddings (RAG)</td><td>Exact filtering at scale without care</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>DynamoDB is fast on SSD</b> because of the access pattern, not RAM: hash the partition key, go straight to one partition, no planner or joins. Tables are designed per query.</li>
+    <li><b>Cassandra writes fast</b> because it's leaderless and uses an <b>LSM tree</b>: commit log plus memtable, flushed to immutable SSTables (sequential I/O). PostgreSQL updates B-trees in place behind one primary. Cassandra pays at read time (merging SSTables), in compaction, and in eventual consistency.</li>
+    <li><b>NoSQL has transactions now</b> (MongoDB since 4.0, DynamoDB TransactWriteItems), but they're limited. DynamoDB's are declared up front, capped at 100 items, and cost double. A ledger stays relational.</li>
+  </ul>
+  <h3>Transactions and isolation</h3>
+  <p><b>ACID:</b> atomic (all or nothing), consistent (constraints hold), isolated (to the chosen level), durable (survives a crash, through the write-ahead log).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Level</th><th>Stops</th><th>Still allows</th><th>Default in</th></tr></thead>
+    <tbody>
+      <tr><td>Read uncommitted</td><td>Nothing</td><td>Dirty reads</td><td>Rarely used</td></tr>
+      <tr><td>Read committed</td><td>Dirty reads</td><td>Non-repeatable reads, phantoms, lost updates</td><td>PostgreSQL, Oracle, SQL Server</td></tr>
+      <tr><td>Repeatable read</td><td>Non-repeatable reads</td><td>Phantoms (in the standard), write skew</td><td>MySQL InnoDB</td></tr>
+      <tr><td>Serializable</td><td>All of the above</td><td>Nothing; some transactions abort and must retry</td><td>CockroachDB</td></tr>
+    </tbody>
+  </table></div>
+  <p>Oracle has read committed and serializable only, and its serializable is snapshot isolation. PostgreSQL's repeatable read is also a snapshot, so it stops phantoms but not write skew.</p>
+  <h3>Concurrency: the last room</h3>
+  <p>Two users read "99 of 100 booked" under read committed, both pass the check, both commit: <b>check-then-act</b>. Fixes, in order of preference:</p>
+<pre><code>-- 1. Atomic conditional update: the database does the check
+UPDATE room_type_inventory
+   SET reserved = reserved + 1
+ WHERE hotel_id = :h AND room_type_id = :r AND date = :d
+   AND reserved + 1 &lt;= total;          -- 0 rows updated = sold out
+
+-- 2. Pessimistic: lock the row, then decide
+SELECT reserved, total FROM room_type_inventory WHERE ... FOR UPDATE;
+
+-- 3. Optimistic: version column, retry on 0 rows
+UPDATE ... SET reserved = :n, version = version + 1 WHERE ... AND version = :v;
+
+-- Work queues: many workers, no overlap
+SELECT id FROM jobs WHERE status = 'NEW' ORDER BY id FETCH FIRST 10 ROWS ONLY FOR UPDATE SKIP LOCKED;</code></pre>
+  <ul>
+    <li><b>Optimistic</b> wins when conflicts are rare; <b>pessimistic</b> when they're frequent or a retry is expensive.</li>
+    <li>Never hold a database lock across a network call to another service.</li>
+    <li>Double clicks: a client-generated id under a <code>UNIQUE</code> constraint makes the insert idempotent.</li>
+  </ul>
+  <h3>Indexes and queries</h3>
+  <ul>
+    <li>A <b>B-tree</b> gives lookups and range scans in O(log n). A composite index <code>(a, b)</code> helps <code>a = ?</code> and <code>a = ? AND b = ?</code>, not <code>b</code> alone. A <b>covering</b> index answers without touching the table.</li>
+    <li>Every index slows every write. A function on the column (<code>UPPER(x)</code>, <code>TRUNC(ts)</code>) or a leading wildcard (<code>LIKE '%x'</code>) stops the index being used.</li>
+    <li><b>Logical order:</b> FROM/JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. A SELECT alias doesn't exist in WHERE.</li>
+    <li><b>NOT IN with a NULL</b> in the list returns nothing (<code>x &lt;&gt; NULL</code> is UNKNOWN). Use <code>NOT EXISTS</code>.</li>
+    <li><b>N+1:</b> one query for the list plus one per row. Push it into one JOIN with GROUP BY; in an ORM, a fetch join, entity graph or batch fetching.</li>
+    <li>Slow query: read the plan (EXPLAIN, Oracle's execution plan), find the full scan or the bad row estimate, then index, filter earlier, or rewrite.</li>
+  </ul>
+  <h3>Replicas and shards</h3>
+  <div class="two">
+    <div>
+      <h4>Read replicas</h4>
+      <ul>
+        <li>Spread read <b>volume</b>; each replica still runs the same plan, so a 12-second join stays 12 seconds. A slow query needs a read model, not copies.</li>
+        <li>Asynchronous replicas lag. For <b>read-your-own-writes</b>, route a user's reads to the primary briefly after they write, or wait for the replica to catch up to that write.</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Sharding</h4>
+      <ul>
+        <li>Shard by the key most requests filter by (hotels by <code>hotel_id</code>), so one request touches one shard.</li>
+        <li>High cardinality, no hot value. A timestamp key sends every write to the newest shard.</li>
+        <li>Cross-shard queries scatter and gather; cross-shard transactions need sagas.</li>
+        <li>Plan for resharding: many logical shards per machine, or consistent hashing.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Changing a live schema: expand and contract</h3>
+  <p>With rolling deploys, old and new code run at the same time, so every step must work for both. Renaming <code>phone</code> to <code>mobile_number</code>:</p>
+  <ol>
+    <li><b>Expand:</b> add <code>mobile_number</code>, nullable.</li>
+    <li>Deploy code that writes both columns and still reads <code>phone</code>.</li>
+    <li>Backfill old rows in small batches (say 1,000 per transaction).</li>
+    <li>Deploy code that reads <code>mobile_number</code> and still writes both, so a rollback is safe.</li>
+    <li><b>Contract:</b> stop writing <code>phone</code>, then drop it. Add NOT NULL now, not earlier.</li>
+  </ol>
+  <div class="note"><b>Two traps</b>A NOT NULL column without a default in the expand step breaks the old version's inserts. Backfilling before the dual-write code is live loses every write the old instances make in between.</div>
+  <p><b>Connection pools</b> reuse expensive connections. When the pool runs dry, requests queue, then time out, and latency climbs everywhere. Size the pool from what the database can take, not from the thread count; one pool per dependency is a bulkhead.</p>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c3-1"><details><summary>Two users book the last room at the same moment under READ COMMITTED and both succeed. Why, and two fixes?</summary><div class="ans">Check-then-act race: both read the count, both pass, both commit. Fix with an atomic conditional UPDATE (check the affected row count), or SELECT … FOR UPDATE, or an optimistic version column with retry. Add a UNIQUE reservation id against double clicks.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c3-2"><details><summary><code>WHERE id NOT IN (SELECT id FROM archived)</code> suddenly returns zero rows. Why?</summary><div class="ans">A NULL appeared in <code>archived.id</code>. <code>x NOT IN (3, NULL)</code> means <code>x &lt;&gt; 3 AND x &lt;&gt; NULL</code>, and the second is UNKNOWN, so no row qualifies. Use NOT EXISTS, or filter NULLs in the subquery.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c3-3"><details><summary>A five-table dashboard join takes 12 seconds. Will three read replicas fix it?</summary><div class="ans">No. Replicas spread read volume; each one runs the same 12-second plan. Fix the shape: a precomputed read model (a CQRS projection or materialized view) built for the dashboard, plus the right indexes.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c3-4"><details><summary>Why does Cassandra take 500k writes a second where one PostgreSQL primary can't?</summary><div class="ans">Leaderless (any node coordinates; add nodes to scale) and LSM storage (sequential appends to a commit log and memtable, flushed to SSTables), versus in-place B-tree updates behind one primary. Paid for in read merging, compaction, partition-key-first query design and tunable consistency.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c3-5"><details><summary>Someone added the new column, copied the data, then deployed code using only the new column. Why is data missing?</summary><div class="ans">They skipped dual writes. Old instances kept writing only the old column during and after the copy, and those writes never reached the new one. Deploy dual-writing code first, then backfill, then switch reads.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section class="sheet ch" id="c4">
+  <h2><span class="n">4</span> Messaging</h2>
+  <p class="why">Queues decouple time: the request returns now and the work happens later. Every answer here comes back to duplicates and ordering.</p>
+  <h3>Why a queue, and what it costs</h3>
+  <ul>
+    <li>The API enqueues and returns; workers go at their own pace. A spike fills the queue instead of exhausting web threads, and a slow consumer doesn't fail the user's request.</li>
+    <li>The costs: the user sees "received", not "done"; failures surface later and need compensation or a notification; you now run a broker.</li>
+  </ul>
+  <h3>Brokers</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Broker</th><th>Model</th><th>Strengths</th><th>Watch for</th></tr></thead>
+    <tbody>
+      <tr><td>ActiveMQ, RabbitMQ (JMS, AMQP)</td><td>Push to consumers, up to a prefetch limit</td><td>Queues and topics, routing, priorities, per-message acknowledgement</td><td>A big prefetch floods a slow consumer; messages are gone once acknowledged</td></tr>
+      <tr><td>Kafka</td><td>Consumers pull from a partitioned log</td><td>High throughput, replay from any offset, many independent readers</td><td>Ordering only within a partition; parallelism capped by partition count</td></tr>
+      <tr><td>SQS</td><td>Managed pull queue</td><td>No servers, dead-letter queues, delays</td><td>Visibility timeout must exceed processing time, or a message runs twice</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Delivery guarantees</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Guarantee</th><th>How you get it</th><th>Failure mode</th></tr></thead>
+    <tbody>
+      <tr><td>At most once</td><td>Acknowledge, then process</td><td>A crash loses the message</td></tr>
+      <tr><td>At least once</td><td>Process, then acknowledge. The usual default</td><td>A crash means redelivery: duplicates</td></tr>
+      <tr><td>"Exactly once"</td><td>At least once plus an idempotent consumer (dedup by message id, or the result and the offset in one transaction)</td><td>Kafka's exactly-once covers Kafka-to-Kafka, not your side effects elsewhere</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>JMS acknowledgement modes:</b> AUTO_ACKNOWLEDGE, CLIENT_ACKNOWLEDGE, DUPS_OK_ACKNOWLEDGE, and transacted sessions (acknowledge on commit).</li>
+    <li><b>Poison messages:</b> cap retries with backoff, then move the message to a <b>dead-letter queue</b> with the error. Alert on DLQ depth; have a way to inspect, fix and replay. ActiveMQ Classic's default policy redelivers 6 times, then sends to <code>ActiveMQ.DLQ</code>.</li>
+    <li>Tell poison (bad data; never succeeds) from transient (a dependency down; retry later).</li>
+  </ul>
+  <h3>Kafka essentials</h3>
+  <ul>
+    <li>A <b>topic</b> has <b>partitions</b>; each is an ordered, append-only log. Messages stay for the retention period and can be re-read.</li>
+    <li><b>Key</b> by entity id (<code>order_id</code>) to keep one entity's events in order on one partition.</li>
+    <li>In a <b>consumer group</b> each partition goes to one consumer, so consumers beyond the partition count sit idle. <b>Lag</b> is how far a group is behind the newest offset.</li>
+    <li><b>Durable producer:</b> <code>acks=all</code>, idempotent producer, replication factor 3 with <code>min.insync.replicas=2</code>.</li>
+    <li><b>Hot partition:</b> one big key overloads one consumer. Use a finer key if per-key order isn't needed, salt the hot key, or give the big tenant its own topic. You lose ordering at the level you split.</li>
+    <li><b>Broker down:</b> don't acknowledge the user until the message is durable somewhere. Buffer to a local disk log, retry with backoff, replay with message ids so consumers dedup. Or write to the database first and relay through an outbox.</li>
+  </ul>
+  <h3>Events, jobs and webhooks</h3>
+  <ul>
+    <li><b>Event notification</b> ("order 42 changed", consumers call back) keeps events small but couples consumers to the source. <b>Event-carried state</b> ships the data: no callback, bigger events, copies that can go stale.</li>
+    <li><b>Background jobs:</b> one scheduler leader (a lease), work claimed atomically (<code>FOR UPDATE SKIP LOCKED</code>), idempotent steps, checkpoints so a crash resumes, and an alert when a job didn't run.</li>
+    <li><b>Webhooks you receive:</b> verify the HMAC signature and timestamp, return 2xx fast and work from a queue, dedup by event id, accept events in any order, reconcile against the sender's API.</li>
+  </ul>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c4-1"><details><summary>At-most-once, at-least-once, exactly-once: what each means, and which you get by default.</summary><div class="ans">At most once: acknowledge first, may lose. At least once: acknowledge after processing, may duplicate; the default. Exactly once in practice: at least once plus idempotent processing.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c4-2"><details><summary>One message keeps failing and is redelivered forever, holding up the queue. What do you do?</summary><div class="ans">Cap retries with backoff, then move it to a dead-letter queue with the error. Alert on DLQ depth; inspect, fix and replay. Separate poison messages from transient failures.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c4-3"><details><summary>One huge customer's partition lags while other consumers idle. Why, and what can you do?</summary><div class="ans">Keying by customer id puts that customer on one partition, which only one consumer in the group can read. Use a finer key if ordering per customer isn't needed, salt the hot key, or a separate topic. You lose ordering at the level you split.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c4-4"><details><summary>A nightly job runs on two servers by accident and processes everything twice. How do you make jobs safe?</summary><div class="ans">A single scheduler leader (a lease or lock with a fencing token), idempotent processing by key, atomic claiming (<code>SKIP LOCKED</code>) for parallel workers, checkpoints, and an alert when it didn't run or ran long.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 5 ======================= -->
+<section class="sheet ch" id="c5">
+  <h2><span class="n">5</span> Consistency and resilience</h2>
+  <p class="why">The most-asked area in the feed: keeping two systems in step without distributed transactions, and keeping one failure from taking everything down.</p>
+  <h3>The dual-write problem and the outbox</h3>
+  <p>A <code>@Transactional</code> method saves an order, then sends to Kafka. Send before commit and the commit fails: a phantom event. Commit and the send fails: an order nobody hears about. There's no transaction spanning both.</p>
+  <pre class="mermaid">
+flowchart LR
+  S["Order service"] -->|"one local transaction"| T[("orders + outbox rows")]
+  T -->|"poll, or CDC on the log"| R["Relay"]
+  R --> K["Kafka topic"]
+  K --> C["Consumers: dedup by event id"]
+  </pre>
+  <ul>
+    <li>Write the business row and an <b>outbox row in the same local transaction</b>. A relay publishes outbox rows and marks them sent.</li>
+    <li>The relay is at least once (it can crash between publishing and marking), so <b>consumers dedup</b> by event id. Key by aggregate id for ordering.</li>
+    <li><b>Change data capture</b> (Debezium reading the WAL or binlog into Kafka) can be the relay, or replace dual writes entirely for search indexes, caches and analytics: every committed change, seconds behind, no application changes. It's another pipeline to run, and when your input is a file from outside there's no log to tail.</li>
+  </ul>
+  <h3>Transactions across services</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Two-phase commit</th><th>Saga</th></tr></thead>
+    <tbody>
+      <tr><td>How</td><td>Prepare: every participant logs the change, holds locks, votes. Commit if all vote yes</td><td>A chain of local transactions, each with a compensating action</td></tr>
+      <tr><td>Consistency</td><td>Atomic</td><td>Eventual; intermediate states are visible</td></tr>
+      <tr><td>Failure</td><td>Coordinator dies after the votes: participants hold locks, in doubt, until it returns</td><td>A step fails: run compensations (refund, release stock) backwards</td></tr>
+      <tr><td>Fits</td><td>Inside one database cluster (Spanner, CockroachDB)</td><td>Across services owned by different teams</td></tr>
+    </tbody>
+  </table></div>
+  <p>Sagas come as <b>choreography</b> (services react to each other's events; simple, the flow is implicit) or <b>orchestration</b> (a coordinator drives the steps; explicit, one more component). Every step idempotent, events through an outbox, and the order shows its state: pending, confirmed, failed. Kafka doesn't join an XA transaction with your database, which is why outbox beats 2PC there.</p>
+  <h3>CQRS and event sourcing</h3>
+  <div class="two">
+    <div>
+      <h4>CQRS in three levels</h4>
+      <ol>
+        <li>Separate command and query code over one database.</li>
+        <li>Projectors keep denormalized read tables current from events.</li>
+        <li>Separate read and write services and stores, scaled apart.</li>
+      </ol>
+      <p>From level 2 the read side is eventually consistent. It doesn't need two databases or Kafka.</p>
+    </div>
+    <div>
+      <h4>Event sourcing</h4>
+      <ul>
+        <li>Store immutable events (OrderPlaced, OrderPaid); state is their replay.</li>
+        <li>Snapshots so replay starts late; projections for every query; upcasters for old event versions.</li>
+        <li>Worth it where audit and history are the product (trading, finance). Middle ground: a current-state table plus an append-only event history.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Idempotency keys</h3>
+  <p>A client taps Pay, the charge succeeds, the response is lost, the client retries. The client generates an <code>Idempotency-Key</code> per attempt and resends it; the server stores key and result under a unique constraint and returns the stored result for a repeat. Insert the key as "processing" first so a concurrent retry gets 409 or waits. Keys expire after a window (say 24 hours). Pass the key on to the payment provider.</p>
+  <h3>Consistency models</h3>
+  <ul>
+    <li><b>CAP:</b> during a network partition, choose consistency (refuse some requests) or availability (answer, maybe stale). <b>PACELC</b> adds: else, latency vs consistency.</li>
+    <li>Choose per operation: balances strong, timelines eventual. Say what the user sees when data is stale.</li>
+    <li><b>Read-your-writes</b> (a user always sees their own change), <b>monotonic reads</b> (never goes back in time), <b>eventual</b> (converges, someday).</li>
+    <li>A Redis lock with a TTL can expire while its holder is paused, and then two writers proceed. A <b>fencing token</b> (an increasing number checked by storage) or a conditional write is the real guarantee.</li>
+  </ul>
+  <h3>Resilience</h3>
+  <pre class="mermaid">
+stateDiagram-v2
+  [*] --> Closed
+  Closed --> Open: failure rate over threshold
+  Open --> HalfOpen: cooldown ends
+  HalfOpen --> Closed: trial calls succeed
+  HalfOpen --> Open: a trial call fails
+  </pre>
+  <div class="tbl"><table>
+    <thead><tr><th>Tool</th><th>Protects against</th><th>Key settings</th></tr></thead>
+    <tbody>
+      <tr><td>Timeout</td><td>Waiting forever</td><td>On every outbound call, below the caller's own timeout</td></tr>
+      <tr><td>Retry</td><td>Transient failures</td><td>Exponential backoff with jitter, a cap, a retry budget; only idempotent calls; one layer only</td></tr>
+      <tr><td>Circuit breaker</td><td>Hammering a failing dependency</td><td>Count 5xx, timeouts and connection errors, not 4xx; few trial calls in half-open</td></tr>
+      <tr><td>Bulkhead</td><td>One dependency using up every thread</td><td>A capped pool or semaphore per dependency</td></tr>
+      <tr><td>Fallback</td><td>Users seeing the failure</td><td>Cached or default answer, or queue the work for later</td></tr>
+      <tr><td>Load shedding</td><td>Overload</td><td>Reject early with 429 or 503, least important traffic first</td></tr>
+      <tr><td>Backpressure</td><td>Producers outrunning consumers</td><td>Bounded queues, pull-based consumption</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Bulkhead and breaker together:</b> the bulkhead caps the damage while the breaker is still counting failures; once open, the breaker frees the threads and lets the dependency recover. In Spring Boot, Resilience4j provides both, plus retry, rate limiter and time limiter.</li>
+    <li><b>Retry storms:</b> every layer retrying three times turns one failure into 27 calls on a struggling service.</li>
+    <li><b>Health checks:</b> liveness ("restart me") vs readiness ("don't send me traffic"). Don't fail liveness because a dependency is down, or the whole fleet restarts. Graceful shutdown: stop taking work, finish in-flight work, close connections, exit.</li>
+    <li><b>Tail latency:</b> measure p99, not the average. A page that fans out to 100 backends hits some backend's p99 on most loads.</li>
+  </ul>
+  <h4>Rate limiting algorithms</h4>
+  <div class="tbl"><table>
+    <thead><tr><th>Algorithm</th><th>How</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Fixed window</td><td>Count per minute</td><td>A burst across the boundary can double the rate</td></tr>
+      <tr><td>Sliding window</td><td>Log of timestamps, or a weighted pair of counters</td><td>Smooth; a log costs memory</td></tr>
+      <tr><td>Token bucket</td><td>Tokens refill steadily up to a cap</td><td>Allows bursts up to the cap</td></tr>
+      <tr><td>Leaky bucket</td><td>Drains at a constant rate</td><td>Smooth output, no bursts</td></tr>
+    </tbody>
+  </table></div>
+  <p>Across 20 servers the counters live in a shared store (Redis, atomic INCR or a Lua script). Return 429 with Retry-After. Layer the limits (per key, per IP, per endpoint, global) and decide fail-open or fail-closed per endpoint for when Redis is down.</p>
+  <h4>Syncing large datasets</h4>
+  <p>Compare hashes per record, or a Merkle tree over ranges so matching subtrees are skipped; send only what differs. Hash stable fields in a fixed order, and decide what a missing record means.</p>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c5-1"><details><summary>A <code>@Transactional</code> method saves an order then calls <code>kafkaTemplate.send</code>. Two ways it goes wrong, and the fix?</summary><div class="ans">Send then a failed commit: a phantom event. Commit then a failed send or a crash: the event never goes out. Outbox: the order and an outbox row in one local transaction; a relay (poller or CDC) publishes; consumers dedup by event id.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c5-2"><details><summary>Walk through two-phase commit and its fatal flaw.</summary><div class="ans">Prepare: each participant durably logs the change, holds locks and votes. Commit if all vote yes, else abort. If the coordinator dies after the votes, participants are stuck in doubt holding locks. Fine inside one database cluster, bad across services.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c5-3"><details><summary>A loyalty API slows to 25 seconds, fraud checks stop, the JVM hangs. Explain and fix.</summary><div class="ans">Both integrations shared one worker pool and loyalty calls held every thread. Bulkhead (a capped pool or semaphore for loyalty), a circuit breaker with a timeout far below 25 s, a fallback (skip or queue the points), and timeouts on every outbound call.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c5-4"><details><summary>Should a breaker count 400 and 404 as failures? What goes wrong if half-open lets all traffic through?</summary><div class="ans">No: 4xx is a bad request or missing record, not a sick service. Count 5xx, timeouts, connection errors. Half-open must allow only a few trial calls, or the burst knocks the recovering service over again.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c5-5"><details><summary>Does CQRS require two databases and Kafka?</summary><div class="ans">No. Level 1 is separate command and query code over one database. Level 2 adds projected read tables; level 3 separate stores and services. Eventual consistency starts at level 2.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 6 ======================= -->
+<section class="sheet ch" id="c6">
+  <h2><span class="n">6</span> APIs and auth</h2>
+  <p class="why">The contract with every client, and who's allowed to call it.</p>
+  <h3>REST basics</h3>
+  <div class="two">
+    <div class="tbl"><table>
+      <thead><tr><th>Method</th><th>Safe</th><th>Idempotent</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>PUT</td><td>No</td><td>Yes</td></tr>
+        <tr><td>DELETE</td><td>No</td><td>Yes</td></tr>
+        <tr><td>POST</td><td>No</td><td>No (use a key)</td></tr>
+        <tr><td>PATCH</td><td>No</td><td>Not guaranteed</td></tr>
+      </tbody>
+    </table></div>
+    <div>
+      <ul>
+        <li>Plural nouns: <code>/orders/42/items</code>; the method is the verb.</li>
+        <li><b>201</b> created, <b>202</b> accepted (async), <b>400</b> bad input, <b>401</b> not authenticated, <b>403</b> not allowed, <b>404</b> missing, <b>409</b> conflict, <b>429</b> too many requests, <b>5xx</b> our fault.</li>
+        <li><b>Cursor pagination</b> (<code>WHERE id &gt; :last ORDER BY id LIMIT 20</code>) stays fast and stable; OFFSET scans and discards, and skips or repeats rows when data changes mid-scroll.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>REST, GraphQL, gRPC</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>REST</th><th>GraphQL</th><th>gRPC</th></tr></thead>
+    <tbody>
+      <tr><td>Shape</td><td>Resources over HTTP</td><td>One endpoint; the client asks for exactly the fields it needs</td><td>Typed procedures, Protobuf over HTTP/2</td></tr>
+      <tr><td>Good at</td><td>Public APIs, HTTP caching, simplicity</td><td>Many clients with different needs, one round trip</td><td>Internal service calls, streaming, generated clients</td></tr>
+      <tr><td>Costs</td><td>Over- and under-fetching</td><td>No HTTP caching; errors arrive as 200; nested queries need depth limits and DataLoader batching</td><td>Not native in browsers (needs gRPC-Web); hard to inspect by hand</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Evolving an API</h3>
+  <ul>
+    <li><b>Additive</b> changes are safe: new optional fields, new endpoints. Clients ignore unknown fields (tolerant reader).</li>
+    <li>Never remove a field or change its meaning in place. Breaking change: <code>/v2</code> beside <code>/v1</code>, a deprecation date, and usage metrics to know when v1 can go.</li>
+    <li><b>Backend for frontend:</b> a thin API per client type (web, mobile, TV) that aggregates services into what that screen needs.</li>
+    <li><b>Async job API:</b> return 202 with a job id; the client polls <code>/jobs/{id}</code> or gets a webhook. For anything longer than a request should wait.</li>
+  </ul>
+  <h3>Authentication</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Server session</th><th>JWT</th></tr></thead>
+    <tbody>
+      <tr><td>What the client holds</td><td>A random id in a cookie</td><td>Signed claims (header.payload.signature)</td></tr>
+      <tr><td>Check per request</td><td>A lookup (often Redis)</td><td>Verify the signature locally</td></tr>
+      <tr><td>Revoke</td><td>Delete the session: instant</td><td>Not before expiry, without a denylist</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>A JWT is <b>signed, not encrypted</b>: anyone can read the payload. No secrets in it.</li>
+    <li>Usual design: a <b>short access token</b> (5 to 15 minutes) plus a <b>refresh token</b> that's rotated on use and revoked on logout.</li>
+    <li>In the browser: access token in memory; refresh token in an <b>HttpOnly, Secure, SameSite</b> cookie. Never localStorage, which any injected script can read. Cookie auth needs CSRF protection.</li>
+    <li><b>OAuth 2.0</b> is delegated authorization (an app acts on your resources). <b>OpenID Connect</b> adds authentication: an ID token saying who you are. <b>SSO</b> is the experience of logging in once, built on OIDC or SAML.</li>
+    <li>Flows: <b>authorization code with PKCE</b> for browser and mobile apps; <b>client credentials</b> for service-to-service.</li>
+  </ul>
+  <h3>Authorization</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Rule looks like</th><th>Fits</th><th>Breaks when</th></tr></thead>
+    <tbody>
+      <tr><td>RBAC</td><td>Role → permissions</td><td>Most business apps; roles can ride in the token</td><td>Rules get fine-grained: role explosion</td></tr>
+      <tr><td>ABAC</td><td>Policy over user, resource and context attributes</td><td>Department, classification, time of day</td><td>Policies nobody can read; needs a policy engine</td></tr>
+      <tr><td>ACL</td><td>A permission list on each object</td><td>Document sharing</td><td>Billions of objects, without a Zanzibar-style service</td></tr>
+    </tbody>
+  </table></div>
+  <h4>Layers that protect a public API</h4>
+  <p>TLS everywhere; authentication and authorization on every request; rate limits per user, IP and globally; input validation and parameterized queries; a CORS allowlist; CSRF tokens with cookie auth; output escaping; a WAF at the edge; admin APIs on the private network only; dependency scanning for known vulnerabilities.</p>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c6-1"><details><summary>OAuth 2.0 vs OpenID Connect vs SSO.</summary><div class="ans">OAuth 2.0: delegated authorization, an access token to act on resources; it doesn't prove identity. OIDC: authentication on top of OAuth, adding a signed ID token. SSO: logging in once at an identity provider, built on OIDC or SAML.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c6-2"><details><summary>"We switched to JWTs because they're encrypted and let us log users out instantly." Correct both.</summary><div class="ans">Signed JWTs are encoded, not encrypted: anyone can read them (JWE is the encrypted form). A stateless JWT stays valid until it expires. Use short access tokens, rotate refresh tokens and revoke them on logout, plus a denylist of token ids if you need instant revocation.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c6-3"><details><summary>Offset vs cursor pagination.</summary><div class="ans">OFFSET scans and throws away rows, so deep pages get slower, and inserts mid-scroll cause skips or repeats. A cursor (<code>WHERE id &gt; :last</code>) seeks the index: constant cost and stable. It can't jump to page N, and the sort key must be unique.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c6-4"><details><summary>You must change a JSON field that thousands of mobile apps read. How?</summary><div class="ans">Add, don't change: a new optional field beside the old one. For a real break, <code>/v2</code> beside <code>/v1</code> with a deprecation date and usage metrics, then retire v1. Clients ignore unknown fields.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 7 ======================= -->
+<section class="sheet ch" id="c7">
+  <h2><span class="n">7</span> Services and migration</h2>
+  <p class="why">When to split, how to move off a monolith without a rewrite, and how to see what production is doing.</p>
+  <h3>Monolith or services</h3>
+  <ul>
+    <li>Split where teams, workloads, scaling or deploy cadence differ. Keep together what changes in one transaction.</li>
+    <li><b>Database per service:</b> independent deploys and clear ownership; costs cross-service joins and sagas. <b>A shared database</b> for tightly coupled entities keeps local ACID. Many teams writing one schema is the <b>distributed monolith</b>: all the costs of services, none of the independence.</li>
+    <li><b>Synchronous</b> calls when the caller needs the answer now; <b>asynchronous</b> events when the work can finish later or fans out. Synchronous chains multiply latency and failure.</li>
+    <li><b>Gateway</b> handles north-south traffic (clients in): routing, auth, rate limits. No business logic in it. A <b>service mesh</b> handles east-west traffic through sidecars: mTLS, retries, timeouts, traffic splits, telemetry, at the cost of a proxy per pod.</li>
+  </ul>
+  <h3>Strangler fig</h3>
+  <ol>
+    <li>Put a routing layer in front of the monolith (and make sure it isn't a single point of failure).</li>
+    <li>Extract one well-bounded capability, not the riskiest, and build it beside the monolith.</li>
+    <li>Shift traffic gradually (1%, 10%, 50%, 100%) with instant rollback.</li>
+    <li>Settle data ownership: the new service owns its data; sync during the transition.</li>
+    <li>Repeat until the monolith is empty, then switch it off. Stopping halfway, running both forever, is the trap.</li>
+  </ol>
+  <h3>Seeing production</h3>
+  <div class="two">
+    <div>
+      <ul>
+        <li><b>Logs:</b> what happened in this request. <b>Metrics:</b> trends and alerts. <b>Traces:</b> where the time went across services. A trace id ties them together.</li>
+        <li><b>RED</b> for services (rate, errors, duration); <b>USE</b> for resources (utilization, saturation, errors).</li>
+        <li><b>SLI</b> (what you measure), <b>SLO</b> (the target), <b>error budget</b> (how much failure the target allows before you stop shipping features).</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li><b>Rolling:</b> replace instances a few at a time.</li>
+        <li><b>Blue-green:</b> a full second environment, switch all at once, instant rollback, double the infrastructure.</li>
+        <li><b>Canary:</b> a small share of traffic, watch metrics, widen.</li>
+        <li><b>Feature flags:</b> ship dark, switch on per user; deploy and release become separate steps.</li>
+        <li>All of them need backward-compatible schemas (chapter 3).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c7-1"><details><summary>How do you move off a monolith without a big-bang rewrite?</summary><div class="ans">Strangler fig: router in front, extract one bounded capability beside the monolith, shift traffic gradually with rollback, settle data ownership, repeat until the monolith is empty and switch it off.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c7-2"><details><summary>Why keep hotels and reservations in one database even in a service design? Hold it against "database per service".</summary><div class="ans">They change together in one transaction (check inventory, insert the reservation); one database gives local ACID, splitting forces sagas. Give services their own store where workloads differ (chat logs, search, analytics). Cost: schema coupling, managed by clear table ownership.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c7-3"><details><summary>What belongs in an API gateway, and what doesn't?</summary><div class="ans">Belongs: routing, authentication, rate limits, TLS, logging, maybe response caching. Doesn't: business logic or orchestration that needs domain knowledge. Risks: a single point of failure, a bottleneck team, an extra hop.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+<!-- ======================= 8 ======================= -->
+<section class="sheet ch" id="c8">
+  <h2><span class="n">8</span> Cases</h2>
+  <p class="why">The cases in the coach, each with clarifying questions, numbers, design, the follow-ups interviewers push and failure drills. Here is the crux of each: the one decision that makes or breaks the answer.</p>
+  <h4>Rubric for a 45-minute mock (pass at 70)</h4>
+  <div class="tbl"><table>
+    <thead><tr><th>Requirements</th><th>Estimates</th><th>API and data</th><th>High-level</th><th>Deep dive</th><th>Trade-offs and failures</th><th>Communication</th></tr></thead>
+    <tbody><tr><td class="num">15</td><td class="num">10</td><td class="num">15</td><td class="num">20</td><td class="num">20</td><td class="num">15</td><td class="num">5</td></tr></tbody>
+  </table></div>
+  <div class="cases">
+    <div class="case"><h4>CASE-01</h4><div class="t">Rate limiter</div><p><span class="k">Crux</span>Atomic counters in a shared store, and a stated fail-open or fail-closed choice.</p><p><span class="k">Say</span>Token bucket or sliding window, Redis plus Lua, layered limits, 429 with Retry-After.</p></div>
+    <div class="case"><h4>CASE-02</h4><div class="t">Hotel booking</div><p><span class="k">Crux</span>Inventory per hotel, room type and date, with a conditional update per night.</p><p><span class="k">Say</span>Hold then pay with expiry; reservation id unique; search fed by CDC; cache invalidated on booking.</p></div>
+    <div class="case"><h4>CASE-03</h4><div class="t">Chat app</div><p><span class="k">Crux</span>A connection registry so any server can reach any user, and durability before the sender's tick.</p><p><span class="k">Say</span>WebSockets behind L4, Redis registry with TTL, Kafka to Cassandra by conversation, inbox and push for offline users.</p></div>
+    <div class="case"><h4>CASE-04</h4><div class="t">Music streaming</div><p><span class="k">Crux</span>API servers never carry audio bytes.</p><p><span class="k">Say</span>Metadata in a replicated database, audio in object storage per bitrate, CDN with range requests, upload events trigger transcoding.</p></div>
+    <div class="case"><h4>CASE-05</h4><div class="t">Payments</div><p><span class="k">Crux</span>Never charge twice: idempotency keys end to end, and reconciliation.</p><p><span class="k">Say</span>Payment state machine, idempotent signed webhooks, double-entry ledger, outbox for events, saga with refunds.</p></div>
+    <div class="case"><h4>CASE-06</h4><div class="t">Notifications</div><p><span class="k">Crux</span>Password resets never wait behind a campaign.</p><p><span class="k">Say</span>Queues and worker pools per priority and channel, preferences and quiet hours, dedup keys, provider failover, DLQ.</p></div>
+    <div class="case"><h4>CASE-07</h4><div class="t">Bond RFQ service</div><p><span class="k">Crux</span>An RFQ state machine where two accepts or a late quote can't both win.</p><p><span class="k">Say</span>FIX gateway for dealers, expiry timers, conditional state updates, credit checks, trade booked with an outbox to clearing, append-only audit.</p></div>
+    <div class="case"><h4>CASE-09</h4><div class="t">Ride-sharing</div><p><span class="k">Crux</span>250k location writes a second stay in memory, never in the main database.</p><p><span class="k">Say</span>Geohash cells or Redis GEO, nearby-cell search, atomic driver claim, trip state machine.</p></div>
+    <div class="case"><h4>CASE-10</h4><div class="t">News feed</div><p><span class="k">Crux</span>Hybrid fan-out: write-time for most authors, read-time for celebrities.</p><p><span class="k">Say</span>Precomputed feeds of ids, hydrate at read time, skip inactive users, cursor pagination.</p></div>
+    <div class="case"><h4>CASE-11</h4><div class="t">Seat booking</div><p><span class="k">Crux</span>All-or-nothing seat holds with expiry checked on read.</p><p><span class="k">Say</span>Conditional update over the seat set, sweeper for expired holds, payment confirms the hold idempotently, a waiting room for the opening rush.</p></div>
+    <div class="case"><h4>CASE-12</h4><div class="t">AI support assistant</div><p><span class="k">Crux</span>Answer only from retrieved sources, and know when to hand over.</p><p><span class="k">Say</span>Hybrid retrieval and reranking, permission filters, citations, abstain and escalate, a golden-set eval before every change.</p></div>
+  </div>
+  <div class="check"><h3>Check yourself</h3>
+    <div class="q" data-id="c8-1"><details><summary>Hotel booking: how do you make a three-night booking all or nothing?</summary><div class="ans">One transaction: a conditional update per night (<code>reserved + 1 &lt;= total</code>); the rows updated must equal the number of nights, else roll back. A client-generated reservation id under UNIQUE makes retries safe.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c8-2"><details><summary>Payments: the provider's webhook arrives before your own API call returns. What breaks, and how do you design for it?</summary><div class="ans">Code that assumes your call finishes first. Use a payment state machine that accepts events in any order and ignores stale transitions, idempotent by provider event id, with daily reconciliation against the provider's report.</div></details><label><input type="checkbox">I could answer it</label></div>
+    <div class="q" data-id="c8-3"><details><summary>Chat: Kafka is down for 30 seconds. What must not happen, and how do you prevent it?</summary><div class="ans">Messages acknowledged as sent must not be lost. Don't acknowledge until durable: a local disk log plus a bounded buffer, retry with backoff, replay with message ids so consumers dedup. Producer with <code>acks=all</code> and idempotence.</div></details><label><input type="checkbox">I could answer it</label></div>
+  </div>
+</section>
+
+
+</main>
+
+<script>
+const KEY = "sysdesign-recap-v1";
+let ticks = {};
+try { ticks = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { ticks = {}; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(ticks)); } catch (e) {} }
+
+const qs = [...document.querySelectorAll(".q[data-id]")];
+qs.forEach(q => {
+  const box = q.querySelector("input[type=checkbox]");
+  box.id = "q-" + q.dataset.id;
+  box.checked = !!ticks[q.dataset.id];
+  q.classList.toggle("done", box.checked);
+  box.addEventListener("change", () => {
+    if (box.checked) ticks[q.dataset.id] = true; else delete ticks[q.dataset.id];
+    q.classList.toggle("done", box.checked);
+    save();
+    update();
+  });
+});
+
+function update(){
+  const done = qs.filter(q => ticks[q.dataset.id]).length;
+  document.getElementById("prog").innerHTML = "Questions answered <b>" + done + "/" + qs.length + "</b>";
+  document.querySelectorAll("#rail a").forEach(a => {
+    const ch = a.getAttribute("href").slice(1);
+    const mine = qs.filter(q => q.dataset.id.startsWith(ch + "-"));
+    a.classList.toggle("done", mine.length > 0 && mine.every(q => ticks[q.dataset.id]));
+  });
+}
+update();
+</script>

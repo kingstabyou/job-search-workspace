@@ -1,0 +1,135 @@
+# Evidence inventory: everything the candidate has done, one item per story, system, project or skill.
+# Copy to 01-career-facts/evidence-inventory.toml (personal, git-ignored) and replace the fictional items.
+#
+# Why it exists: when a session picks "the best fit", something it judged irrelevant can stay hidden. So relevance
+# is split in two: this file is read in full and scanned mechanically for every posting or interview question
+# (tools/evidence_scan.py), and only then does anyone rank what came back. The knowledge bases and the fact ledger
+# stay the source of truth; an item here points to them and never adds a claim. Rules: framework/evidence-scan.md.
+#
+#   python tools/evidence_scan.py check              every ledger fact and knowledge-base heading covered here
+#   python tools/evidence_scan.py scan <app>         every match, what the resume left out, every divergence
+#   python tools/evidence_scan.py ask "<question>"   every story for an interview question
+#
+# Keys per item:
+#   id       stable name (other files link to it: the approach graph, the interview feed)
+#   title    one line
+#   where    employer, school, "Personal", or "Other" (someone else's scenario)
+#   kind     work, domain, skill, story, project, practice, education
+#   status   confirmed | provisional | open | planned | practice (someone else's scenario: never the candidate's)
+#   refs     fact-ledger IDs (F-...)
+#   kb       knowledge-base headings this item covers (the coverage check reads these)
+#   tech     named technologies, spelled the way postings spell them
+#   does     engineering concepts
+#   shows    competencies, from [competencies] below
+#   resume   a phrase that appears on a resume when this item is used; empty if it never goes on one
+#   note     what a reader must know before using it (caveats, words never to use)
+
+[settings]
+years_total = 6                       # total professional years; a posting asking for more is flagged
+keep_apart = []                       # built-in aliases to switch off, e.g. ["scrum"] when only Agile is on record
+domain = "logistic|shipping|retail"   # target domain, for the market report's domain column
+exclude_work_auth = []                # harvest work_auth labels that rule a posting out, e.g. ["excludes-permit-holders"]
+gates = [
+  { pattern = "security clearance|citizens? only", message = "Work-authorization gate: check framework/fit-framework.md." },
+  { pattern = "contract (role|position)|fixed.term|\\btemporary\\b", message = "Deal-breaker check: see targets.md." },
+]
+
+[[item]]
+id = "NW-TRACKING"
+title = "Shipment tracking service: carrier feeds merged into one timeline"
+where = "Northwind Logistics"
+kind = "work"
+status = "confirmed"
+refs = ["F-001", "F-002"]
+kb = ["Shipment tracking platform"]
+tech = ["Java", "Spring Boot", "PostgreSQL", "REST"]
+does = ["back-end services", "APIs", "idempotency"]
+shows = ["delivery", "customer"]
+resume = "tracking service"
+note = "Team of four; the candidate built the merge logic, not the carrier adapters."
+
+[[item]]
+id = "NW-RECON"
+title = "Nightly reconciliation moved from a cron script to a scheduled database job"
+where = "Northwind Logistics"
+kind = "story"
+status = "confirmed"
+refs = ["F-003"]
+kb = ["Reconciliation"]
+tech = ["PostgreSQL"]
+does = ["automation", "alerting"]
+shows = ["process-improvement", "initiative", "ownership"]
+resume = "reconciliation"
+note = "60 to 5 minutes is the candidate's own estimate (F-003)."
+
+[[item]]
+id = "NW-PR-SKILL"
+title = "Claude Code skill that drafts pull-request descriptions"
+where = "Northwind Logistics"
+kind = "work"
+status = "provisional"
+refs = ["F-004"]
+kb = ["Developer tooling"]
+tech = ["Claude Code"]
+does = ["agentic workflows"]
+shows = ["innovation", "influence"]
+resume = "pull-request descriptions"
+note = "Adoption by the team is not yet confirmed (F-004 provisional)."
+
+[[item]]
+id = "PRJ-HOME-LAB"
+title = "Planned: event-driven side project"
+where = "Personal"
+kind = "project"
+status = "planned"
+refs = []
+kb = []
+tech = ["Kafka", "Docker"]
+does = ["event-driven architecture"]
+shows = []
+resume = ""
+note = "Planned work is never evidence. It appears so the market report can price it."
+
+# ---------------------------------------------------------------- competencies an interviewer asks about
+
+[competencies]
+ownership = ["ownership", "owned", "take ownership", "accountab", "end-to-end", "end to end", "drive", "drove"]
+leadership = ["leadership", "lead a team", "led a team", "leading a team", "team lead", "tech lead", "lead projects", "lead engineer", "people management"]
+mentoring = ["mentor", "coach", "guide junior", "onboard new", "train others", "teach", "training others"]
+collaboration = ["collaborat", "teamwork", "team player", "work with", "partner with", "work closely"]
+stakeholder = ["stakeholder", "business partners", "product owner", "product manager", "business users", "gather requirements", "requirements gathering"]
+communication = ["communicat", "explain", "written and verbal", "verbal and written", "present to", "articulate"]
+conflict = ["conflict", "disagree", "pushback", "push back", "difficult coworker", "difficult colleague", "difficult teammate"]
+ambiguity = ["ambigu", "unclear requirement", "uncertain", "fast-paced", "fast paced", "dynamic environment", "changing priorities", "without complete"]
+failure = ["failure", "failed", "mistake", "went wrong", "missed a deadline", "miss a deadline", "didn't go", "regret"]
+feedback = ["feedback", "criticism", "constructive"]
+customer = ["customer", "client-facing", "client facing", "user needs", "user-focused", "end users"]
+delivery = ["deliver", "ship", "execution", "on time", "results-driven", "results driven", "get things done"]
+delivery-pressure = ["deadline", "under pressure", "tight timeline", "high pressure", "time pressure", "urgent", "go-live", "go live"]
+prioritization = ["prioriti", "competing", "trade-off", "tradeoff", "multiple tasks", "multitask"]
+learning = ["learn", "curious", "curiosity", "new technolog", "pick up", "growth mindset", "self-taught", "upskill"]
+innovation = ["innovat", "creative", "new idea", "invent", "novel", "experiment"]
+initiative = ["initiative", "proactive", "self-starter", "self starter", "self-motivated", "self motivated", "went above", "on your own"]
+process-improvement = ["process improvement", "improve process", "streamlin", "efficien", "continuous improvement", "reduce manual", "automate"]
+debugging = ["debug", "troubleshoot", "root cause", "problem-solving", "problem solving", "analytical", "hardest bug", "diagnos"]
+production-support = ["production support", "production issue", "incident", "on-call", "on call", "outage", "operational support", "live system"]
+design = ["system design", "software design", "architect", "design decision", "design pattern", "scalab", "technical design"]
+quality = ["quality", "testing", "test-driven", "tdd", "clean code", "best practices", "maintainab"]
+security = ["security", "secure coding", "vulnerabilit", "compliance", "secure"]
+cross-team = ["cross-functional", "cross functional", "cross-team", "across teams", "multiple teams", "other teams"]
+influence = ["influence", "persuad", "convince", "recognition", "adoption", "buy-in", "buy in"]
+
+# ---------------------------------------------------------------- phrases the term matcher treats as one
+
+[synonyms]
+"multithreading" = ["multi-threaded", "multithreaded", "multi-threading", "multi threaded"]
+"concurrency" = ["concurrent programming", "thread safety", "thread-safe"]
+"distributed systems" = ["distributed system", "distributed architecture", "distributed computing"]
+"back-end services" = ["backend", "back-end", "back end", "server-side", "server side", "backend services"]
+"APIs" = ["API", "API development", "web services", "web service", "API design"]
+
+# ---------------------------------------------------------------- what the coverage check may leave out
+
+[skip]
+facts = { "F-005" = "contact detail" }
+headings = { "Open questions" = "tracked in the ledger" }

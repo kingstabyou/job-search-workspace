@@ -24,6 +24,8 @@ Usage is in [`USAGE.md`](USAGE.md) and changing the system in [`CUSTOMIZING.md`]
 
 Every posting a session reads in full leaves its unsupported requirements in the gap tracker. A gap closes only through real work recorded as a confirmed fact in the ledger, never through resume wording.
 
+Every path through this flow (the intent that starts it, its steps, what must follow, how a session knows it's done) is mapped in [`../framework/system-flow.md`](../framework/system-flow.md). For an application or the master resume, `tools/pipeline.py` holds the required steps once; the hooks in `.claude/settings.json` (`tools/flow_hook.py`) remind a session that tries to stop with steps open.
+
 ---
 
 ## 2. Folders: public machinery, personal data
@@ -32,10 +34,11 @@ Every posting a session reads in full leaves its unsupported requirements in the
 | --- | --- |
 | `.claude/skills/`: the commands; `.claude/agents/`: worker agents | `00-inbox/`: source documents the candidate drops in |
 | `.agents/skills/<portal>/`: one search CLI per job board | `01-career-facts/`: knowledge bases, fact ledger, profile, skills, targets |
-| `framework/`: shared rules (fit, resumes, checker, gaps, web research) | `02-resume/`: the master resume |
-| `templates/resume/`: the resume template with a fictional sample | `03-applications/`: tracker, review ledger, one folder per application |
+| `framework/`: shared rules (fit, resumes, checker, gaps, web research, system flow, evidence scan, brain, interview feed) | `02-resume/`: the master resume |
+| `templates/resume/`: the resume template with a fictional sample; `templates/*.example.*`: fictional starting files for the personal stores | `03-applications/`: tracker, review ledger, one folder per application |
 | `tools/`: deterministic helpers, each with tests in `tests/` | `05-upskilling/`: gap tracker, keywords, project plan, reports, sources |
-| `hooks/pre-commit`: runs the privacy check | `06-interview-prep/`: stories, mock bank, answer keys, log |
+| `hooks/pre-commit`: runs the privacy check; `.claude/settings.json`: the flow hooks | `06-interview-prep/`: stories, mock bank, answer keys, log, approach graph, question feed, coach log |
+| `study/`: shared study material (topic taxonomy, system design bank, lesson decks, mock keys) | |
 | | `07-markets/<cc>/`: market research, employers, search plan per country |
 | | `08-search/`: seen postings, saved posting texts, run reports |
 
@@ -141,6 +144,9 @@ One folder per application: `03-applications/<company>_<role>/` (slug from `tool
 | --- | --- |
 | `tools/build_resume.py` | Copies the template beside the `.tex`, finds XeLaTeX (PATH, MiKTeX, TeX Live, MacTeX), builds, reports pages and overfull boxes, copies the PDF back |
 | `tools/resume_check.py` | Rebuilds in the open what resume-scoring services and ATS parser tests check: two text extractors, fonts and symbols, page count, contact details as text, dates, bullet wording (action verbs, numbers, filler, length), sections, spelling consistency, and keyword coverage against one posting and the saved postings. Scores per category; never rewrites anything (`framework/resume-checker.md`) |
+| `tools/make_track.py` | Generates track bases (one starting resume per kind of role) from the master and `02-resume/tracks.toml`: headline, optional summary, bullet order, skills-line order, job location; `--pick` names the track for a posting |
+| `tools/pipeline.py` | Every required step of an application or the master, read from the files on disk as done, missing, stale or waived; `run` does the mechanical ones, `next` prints the rest |
+| `tools/wording_check.py` | Machine-sounding words and sentence shapes, em dashes, ligatures and look-alike glyphs; used by the checker on every bullet and on cover letters |
 | `templates/resume/deedy/` | Modern Deedy, one page, Lato and Raleway; a fictional sample shows every macro |
 
 ---
@@ -168,9 +174,31 @@ One folder per application: `03-applications/<company>_<role>/` (slug from `tool
 
 `/upskill done <gap>` is the only way a gap closes: see the work, record the fact in the candidate's words, update `skills.md`, close the gap, then list the applications and resumes that can now use it. Experience only a job gives (years, seniority, people management) gets an honest bridge, not a course.
 
+### The evidence graph (`framework/evidence-scan.md`, `framework/brain.md`)
+
+| Piece | Role |
+| --- | --- |
+| `01-career-facts/evidence-inventory.toml` | One item per story, system, project or skill the candidate has, pointing at the knowledge base and ledger, with its technologies, what it does and what it shows |
+| `tools/evidence_scan.py` | Reads the whole inventory against a posting (`scan`), a question (`ask`) or the harvest (`market`): every term as direct, provisional, bridge or missing, the gates, the items matched but left off the page. Finding stays separate from ranking, so nothing relevant drops silently. `check` makes sure every fact and heading has an item; `matrix` and `bridges` write the story matrix and the tech-bridge page |
+| `05-upskilling/tech-bridges.toml` | Technology families: the same shape on a different stack, what differs, the line to say and what would earn the real thing |
+| `06-interview-prep/approach-graph.toml`, `tools/approach_graph.py` | Outside ideas (talks, papers, someone's design, concepts, the candidate's unbuilt ideas) linked to the work they relate to as same problem, same solution, alternative or extends, each edge with a line to say and hindsight. Drives interview drills and "why not X" answers; never claimable |
+| `brain` skill | Adds sources, runs hindsight passes and drills, promotes an idea once it's built and in the ledger |
+
 ---
 
-## 10. Design principles
+## 10. Interview prep suite
+
+| Piece | Role |
+| --- | --- |
+| Question feed (`tools/question_feed.py`, `framework/interview-feed.md`, `interview-feed` skill) | Interview questions from documents, posts and real interviews, mapped to a 185-topic taxonomy (`study/interview-feed/topics.toml`) and ranked by demand x gap: demand from the sources, readiness from the candidate's own rating, their work and the study pages. The second demand signal beside postings; never adds gap rows |
+| System design coach (`tools/sysdesign.py`, `study/system-design/`, `system-design` skill) | 109 cards with answer keys at four levels, 11 timed cases with a rubric, spaced review from a personal log, cheat sheets, and a study page |
+| Lesson decks (`tools/lesson_deck.py`, `study/lessons/`) | Phone-friendly courses that teach from zero with one running example, then test: Java and concurrency, low-level design, React and TypeScript |
+| Mock keys (`study/low-level-design/cases.md`, `study/round-mocks.md`) | Low-level design, machine coding, code review, pair programming, API design and bring-your-own-system rounds, with rubrics |
+| Design review ledger (`templates/design-review-ledger.example.md`) | A staff engineer's critique of the candidate's own decisions, for "why didn't you…" drills; everything under "Better" is "I would" |
+
+---
+
+## 11. Design principles
 
 1. **Facts over wording.** Every claim on a resume, letter, form or in an interview traces to the knowledge base and a non-`open` ledger entry. Reviewer edits that change facts are rejected.
 2. **Gaps stay visible.** Missing requirements go to the Cannot claim list, the best-fit plan and the gap tracker, never onto the resume.
@@ -184,16 +212,17 @@ One folder per application: `03-applications/<company>_<role>/` (slug from `tool
 
 ---
 
-## 11. Not carried over from the personal system
+## 12. Not carried over from the personal system
 
-Left out because they were tied to one person or one account: email and Notion sync, an HTML tracker dashboard, and the symlink layer that joined the original fork to its parent workspace (here everything is one repo). The harvest (`/harvest`), screening simulator (`/screen-sim`), resume review and bullet bank (`/resume-review`), Europass template, study plan (`/study-plan`), employer-targeted search (`/scrape employer`), decision log and the opt-in siloed-skills mode (`framework/siloed-skills.md`) were ported as generic versions.
+Left out because they were tied to one person or one account: email and Notion sync, an HTML tracker dashboard, a Workday form filler, a mind-map of the personal workspace with its own artifact, and the symlink layer that joined the original fork to its parent workspace (here everything is one repo). The harvest (`/harvest`), screening simulator (`/screen-sim`), resume review and bullet bank (`/resume-review`), Europass template, study plan (`/study-plan`), employer-targeted search (`/scrape employer`), decision log, the opt-in siloed-skills mode (`framework/siloed-skills.md`), track bases, the pipeline and its hooks, the evidence scan, the approach graph, the interview question feed, the system design coach and the lesson decks were ported as generic versions. The study material ships with every link to the original person's work removed.
 
 ---
 
-## 12. Prerequisites
+## 13. Prerequisites
 
 - Claude Code
-- Python 3.10+; PyMuPDF for reading PDFs (Poppler's `pdftotext` optional); python-jobspy in its own virtual environment for Indeed and Glassdoor
+- Python 3.11+; PyMuPDF for reading PDFs (Poppler's `pdftotext` optional); python-jobspy in its own virtual environment for Indeed and Glassdoor
 - Bun for the portal CLIs; Chrome or Edge for `browser-careers-search`
 - A TeX distribution with XeLaTeX (MiKTeX, TeX Live or MacTeX)
+- Node.js, only to check and build lesson decks
 - Git, with `git config core.hooksPath hooks` for the privacy check

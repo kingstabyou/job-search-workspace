@@ -30,6 +30,7 @@ Adapted from ai-job-search-workspace's personal checker.
 Usage (from the workspace root):
   python tools/resume_check.py                        master resume (02-resume/)
   python tools/resume_check.py <company>_<role>       03-applications/<app>/ (uses its posting.md)
+  python tools/resume_check.py --track <name>       a track base, 02-resume/tracks/<name>/ (tools/make_track.py)
   python tools/resume_check.py --tex T --pdf P [--jd JD] [--no-market] [--json] [--out FILE]
   --pages N   the page goal (default 1; 2 for a two-page template such as Europass)
 
@@ -49,6 +50,9 @@ import sys
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wording_check as wc  # noqa: E402  machine-sounding words and shapes, shared with the cover-letter check
 
 ROOT = Path(__file__).resolve().parent.parent
 MASTER = ROOT / "02-resume"
@@ -192,6 +196,7 @@ def detex(s: str) -> str:
     s = s.replace("$\\sim$", "~").replace("$|$", "|").replace("$\\rightarrow$", "→")
     s = s.replace("---", "—").replace("--", "–").replace("\\$", "$").replace("\\%", "%").replace("\\&", "&")
     s = s.replace("\\_", "_").replace("\\#", "#").replace("``", '"').replace("''", '"')
+    s = re.sub(r"\\(?:fontsize\{[^}]*\}\{[^}]*\}|[vh]space\*?\{[^}]*\})", "", s)   # layout, not text ("1pt", "11pt13pt")
     for _ in range(4):
         s = re.sub(r"\\(?:textbf|textit|emph|underline|text|mbox|latoRegular|href\{[^}]*\})\{([^{}]*)\}", r"\1", s)
     s = re.sub(r"\\[a-zA-Z]+\*?(\[[^\]]*\])?", "", s)
@@ -202,7 +207,10 @@ def detex(s: str) -> str:
 def parse_tex(path: Path) -> dict:
     src = path.read_text(encoding="utf-8")
     src = re.sub(r"(?m)(?<!\\)%.*$", "", src)
-    doc = {"sections": [], "roles": [], "skills": {}, "education": [], "headline": None, "contact": None}
+    doc = {"sections": [], "roles": [], "skills": {}, "education": [], "headline": None, "contact": None, "summary": None}
+    m = re.search(r"\\section\{(?:Professional )?(?:Summary|Profile)\}(.*?)(?=\\section\{|\\end\{document\})", src, re.S)
+    if m:
+        doc["summary"] = detex(m.group(1)) or None
     m = re.search(r"\\begin\{center\}(.*?)\\end\{center\}", src, re.S)
     if m:
         head = m.group(1)
@@ -235,7 +243,8 @@ def parse_tex(path: Path) -> dict:
         elif g[6] is not None and group is not None:
             group["bullets"].append(detex(g[6]))
         elif g[7] is not None:
-            doc["skills"][detex(g[7]).rstrip(":")] = [x.strip() for x in detex(g[8]).split(",")]
+            # commas inside brackets belong to the item: "Java (8, 11)" is one skill
+            doc["skills"][detex(g[7]).rstrip(":")] = [x.strip() for x in re.split(r",(?![^()]*\))", detex(g[8]))]
         elif g[9] is not None:
             doc["education"].append({"school": detex(g[9]), "degree": detex(g[10]), "location": detex(g[11]), "dates": detex(g[12])})
     return doc
@@ -475,10 +484,69 @@ def is_past(verb: str) -> bool:
     return v.endswith("ed") or v in PAST_IRREGULAR
 
 
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+DATE_RANGE = re.compile(r"(?:([A-Za-z]{3})[a-z]*\.?\s+)?((?:19|20)\d{2})\s*(?:-|–|—|to)\s*"
+                        r"(?:(?:([A-Za-z]{3})[a-z]*\.?\s+)?((?:19|20)\d{2})|(present|current|now))", re.I)
+
+
+def month_span(dates: str, today: date) -> tuple[int, int] | None:
+    """(start, end) as month numbers (year*12 + month) from 'Jan 2023 - Oct 2026'; None if unparsable.
+    A missing month counts as January for a start and December for an end."""
+    m = DATE_RANGE.search(dates or "")
+    if not m:
+        return None
+    mon = lambda s, default: MONTHS.index(s.lower()) + 1 if s and s.lower() in MONTHS else default
+    a = int(m.group(2)) * 12 + mon(m.group(1), 1)
+    b = today.year * 12 + today.month if m.group(5) else int(m.group(4)) * 12 + mon(m.group(3), 12)
+    return (a, b) if b >= a else None
+
+
+def experience_months(roles: list[dict], today: date) -> tuple[int, list[tuple[str, int]]]:
+    """Net months across roles (overlaps counted once, both end months included, the way
+    Textkernel/Sovren sum position intervals) and the gaps between them as (label, months)."""
+    spans = sorted(s for s in (month_span(r["dates"], today) for r in roles) if s)
+    total, gaps, cur = 0, [], None
+    for a, b in spans:
+        if cur and a <= cur[1] + 1:
+            cur[1] = max(cur[1], b)
+            continue
+        if cur:
+            total += cur[1] - cur[0] + 1
+            gaps.append((f"{MONTHS[(cur[1] - 1) % 12].title()} {(cur[1] - 1) // 12} to "
+                         f"{MONTHS[(a - 1) % 12].title()} {(a - 1) // 12}", a - cur[1] - 1))
+        cur = [a, b]
+    if cur:
+        total += cur[1] - cur[0] + 1
+    return total, gaps
+
+
+def placement(text_parts: dict, spellings: list[str]) -> list[str]:
+    """Where a term sits: headline, summary, skills, bullet, bullet+number (a bullet that also carries a metric)."""
+    where = []
+    for part in ("headline", "summary", "skills"):
+        if text_parts.get(part) and find_term(text_parts[part], spellings):
+            where.append(part)
+    hits = [b for b in text_parts.get("bullets", []) if find_term(b, spellings)]
+    if any(re.search(r"\d", "".join(metric_numbers(b))) for b in hits):
+        where.append("bullet+number")
+    elif hits:
+        where.append("bullet")
+    return where
+
+
+VERSION_ANCHOR = re.compile(r"\b(Java|Python|Spring|Angular|React|Node|Vue|PHP|\.NET|C#)\s?\d+(\.\d+)?\b")
+
+
+def expanded(acr: str, text: str) -> bool:
+    """Spelled out as 'request for quote (RFQ)' or 'RFQ (request for quote)'; a parenthesised list
+    of acronyms such as '(DNA, RMA, RFQ)' is not an expansion."""
+    return bool(re.search(rf"[a-z]\w*\)?\s*\(\s*{acr}\s*\)|\b{acr}\s*\(\s*[a-z]", text))
+
+
 def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: date, max_pages: int = 1) -> Report:
     r = Report()
     bullets = [(role, g, b) for role in doc["roles"] for g in role["groups"] for b in g["bullets"]]
-    all_text = "\n".join([doc.get("headline") or ""] + [b for _, _, b in bullets]
+    all_text = "\n".join([doc.get("headline") or "", doc.get("summary") or ""] + [b for _, _, b in bullets]
                          + [f"{k}: {', '.join(v)}" for k, v in doc["skills"].items()]
                          + [f"{e['degree']} {e['school']}" for e in doc["education"]])
     vocab = {w.lower().replace("’", "'") for w in words(all_text + " " + " ".join(
@@ -491,9 +559,17 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
     ex = pdf["extractors"]
     if not ex:
         r.add("ats", "high", "Text layer", "No extractor available (install PyMuPDF or poppler's pdftotext); parse checks skipped.")
+    glyphs_seen: set[str] = set()
     for name, text in ex.items():
         if "(cid:" in text or "\ufffd" in text:
             r.add("ats", "high", "Text layer", f"{name}: unreadable glyphs ((cid:..) or U+FFFD) in the text layer.")
+        for g in wc.glyph_issues(text):
+            if g not in glyphs_seen:  # once per resume, not once per extractor
+                glyphs_seen.add(g)
+                r.add("ats", "high" if "ligature" in g else "low", "Text layer", f"{name}: {g}.")
+        # Sans-serif capital I and lower-case l can share a glyph shape; a bad font subset makes "AI" extract as "Al".
+        if re.search(r"\bAI\b", all_text) and not re.search(r"\bAl\b", all_text) and re.search(r"\bAl\b", text):
+            r.add("ats", "high", "Text layer", f"{name}: 'AI' extracts as 'Al' (lower-case L), so searches for 'AI' miss it.")
         glued = glued_words(text, vocab)
         if glued:
             r.add("ats", "medium", "Word spacing",
@@ -543,6 +619,13 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
     with_month = {s for s in date_styles if "Mon" in s}
     if len(with_month) > 1:
         r.add("style", "low", "Dates", f"Mixed date formats: {sorted(with_month)}.")
+    year_only = [x["dates"] for x in doc["roles"] + doc["education"]
+                 if re.search(r"\b(19|20)\d{2}\b", x["dates"]) and not re.search(r"[A-Za-z]{3}", x["dates"])]
+    if with_month and year_only:
+        r.add("ats", "low", "Dates",
+              f"{', '.join(repr(y) for y in year_only)} give years only while other entries give months. Parsers that "
+              "normalise dates default a missing month to January, which can shift a span by up to 11 months; add the "
+              "real months (ask, don't guess).")
     for s in doc["sections"]:
         sl = s.lower()
         if sl in SECTION_UNNEEDED:
@@ -550,12 +633,15 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
         elif sl not in SECTION_STANDARD:
             r.add("ats", "low", "Section headings", f"'{s}' is not a standard heading; parsers file sections by known names.")
     for role in doc["roles"]:
-        for g in role["groups"][1:] if role["groups"][0]["heading"] is None else role["groups"]:
-            if g["heading"]:
-                r.add("ats", "low", "Sub-headings",
-                      f"Sub-heading '{g['heading']}' inside {role['company']} is not a section, title or date, so parsers "
-                      "may drop it or merge it into a bullet (a Resume Worded import dropped a project sub-heading "
-                      "this way). Keep its keywords in the bullets as well.")
+        heads = [g["heading"] for g in role["groups"] if g["heading"]]
+        if heads:
+            r.add("ats", "medium", "Sub-headings",
+                  f"{len(heads)} undated sub-heading(s) inside {role['company']} ({'; '.join(repr(h) for h in heads)}). "
+                  "They are not a section, title or date: a Resume Worded import dropped a project sub-heading this way, "
+                  "and position parsers (Workday, Greenhouse, iCIMS per published parser write-ups; not tested here) can "
+                  "read an undated line under a job as a new position without dates, cutting the bullets after it from "
+                  "the job or shortening computed experience. Keep their keywords in the bullets; track variants can "
+                  "drop them (tools/make_track.py).")
 
     # ---- per-bullet content
     first_verbs = Counter()
@@ -588,6 +674,11 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
             issues.append("passive voice")
         if "—" in b:
             issues.append("em dash (framework/resume-rules.md: remove)")
+        ai = [t for t in wc.tells(b) if t not in bz]
+        if ai:
+            issues.append("machine-sounding: " + ", ".join(ai))
+        for shape in wc.constructions(b):
+            issues.append(f"machine-sounding shape: {shape}")
         clauses = b.count(";") + b.count("(") + b.count(":")
         if clauses >= 3:
             issues.append(f"{clauses} colons/semicolons/parentheses: hard to skim")
@@ -610,6 +701,11 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
     if no_out:
         r.add("impact", "medium" if len(no_out) > n / 3 else "low", "Accomplishment vs duty",
               f"Bullets {no_out} state what was built but no result (what changed, for whom, by how much).")
+    tails = [x["n"] for x in rows if wc.ing_tail(x["text"])]
+    if len(tails) >= 3:
+        r.add("style", "low", "Wording",
+              f"Bullets {tails} all end on a ', ...ing' clause. One is normal; a run of them is a rhythm generated "
+              "text leans on. End some on the result instead (a full stop, then the outcome).")
     repeats = {v: c for v, c in first_verbs.items() if c > 2}
     if repeats:
         r.add("impact", "medium", "Repeated action verbs",
@@ -654,10 +750,11 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
 
     for x in rows:
         for issue in x["issues"]:
-            cat = "style" if any(issue.startswith(p) for p in ("buzz", "filler", "pron", "passive", "em dash", "'")) else \
+            cat = "style" if any(issue.startswith(p) for p in ("buzz", "filler", "pron", "passive", "em dash", "'", "machine")) else \
                   "brevity" if "skim" in issue else None
             if cat:
-                r.add(cat, "low" if "skim" in issue else "medium", "Wording", f"Bullet {x['n']}: {issue}.")
+                low_sev = "skim" in issue or issue.startswith("machine-sounding shape")
+                r.add(cat, "low" if low_sev else "medium", "Wording", f"Bullet {x['n']}: {issue}.")
     brit = sorted({m.group(0) for m in BRITISH.finditer(all_text)} - {w for w in BRITISH_OK} - {w.title() for w in BRITISH_OK})
     # "merchandising", "advertised": the -ise verb is spelled that way everywhere
     brit = [w for w in brit if re.sub(r"(ing|d)$", "", w.lower()).rstrip("e") + "e" not in BRITISH_OK]
@@ -667,7 +764,7 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
               f"British spellings {brit}. US and Canadian postings mostly use -ize, UK and Australian ones -ise; "
               "match the market (07-markets/<cc>/market.md norms) and keep one throughout.")
     acr = Counter(a for a in re.findall(r"\b[A-Z]{2,6}s?\b", all_text) if a.rstrip("s") not in KNOWN_ACRONYMS and a not in KNOWN_ACRONYMS)
-    unexpanded = [a for a in acr if not re.search(rf"\([^)]*\b{a}\b[^)]*\)|\b{a}\b\s*\(", all_text)]
+    unexpanded = [a for a in acr if not expanded(a, all_text)]
     if unexpanded:
         r.add("style", "low", "Acronyms",
               f"Acronyms never spelled out: {', '.join(sorted(unexpanded))}. Spell out the ones recruiters search for "
@@ -683,12 +780,52 @@ def check(doc: dict, pdf: dict, jd_text: str | None, use_market: bool, today: da
     if not doc.get("headline"):
         r.add("sections", "low", "Headline", "No headline under the name (title recruiters search by).")
 
+    # ---- total experience (rule 7): parsers sum the dated roles; a skimming recruiter sees the latest one
+    months, gaps = experience_months(doc["roles"], today)
+    r.data["experience_months"] = months
+    big = [(g, n) for g, n in gaps if n >= 12]
+    top_lines = (doc.get("headline") or "") + " " + (doc.get("summary") or "")
+    if big and doc["roles"] and not re.search(r"\b\d+\+?\s*(years|yrs)\b", top_lines, re.I):
+        latest = month_span(doc["roles"][0]["dates"], today)
+        r.add("sections", "medium", "Total experience",
+              f"Roles add up to {months // 12} years {months % 12} months, with a {big[0][1]}-month gap ({big[0][0]}). "
+              f"A recruiter skimming the latest role sees about {round((latest[1] - latest[0] + 1) / 12, 1) if latest else '?'} "
+              f"years, and recency-weighted parsers discount the earlier role. State the total ('{months // 12} years') "
+              "in the headline or a summary.")
+
+    # ---- the top third (rule 2): headline, summary and the first three bullets of the current role
+    first = doc["roles"][0]["groups"] if doc["roles"] else []
+    top3 = [b for g in first for b in g["bullets"]][:3]
+    top_text = "\n".join([top_lines] + top3)
+    r.data["top_third"] = top3
+    if top3 and not any(re.search(r"\d", "".join(metric_numbers(b))) for b in top3):
+        r.add("impact", "medium", "Top third",
+              "None of the first three bullets of the current role carries a number; recruiters read those, the "
+              "headline and the dates in the first seconds. Lead with a quantified bullet.")
+
+    # ---- opening line (rules 3 and 4): acronyms and old versions in the first thing a reader sees
+    opening = "\n".join([top_lines] + top3[:1])
+    market_vocab = {t.lower() for t in market_terms(3)[0]}
+    open_acr = sorted({a for a in re.findall(r"\b[A-Z]{2,6}\b", opening)
+                       if a not in KNOWN_ACRONYMS and a.lower() not in market_vocab and not expanded(a, all_text)})
+    if open_acr:
+        r.add("style", "medium", "Opening acronyms",
+              f"Unexplained acronyms in the headline, summary or first bullet: {', '.join(open_acr)}. A recruiter or an "
+              "AI/FDE hiring manager outside the domain stalls here; translate them or spell them out (rule R2).")
+    anchors = sorted({m.group(0) for m in VERSION_ANCHOR.finditer(opening)})
+    if anchors:
+        r.add("style", "low", "Version in opening line",
+              f"{', '.join(anchors)} in the opening line reads as an old stack to a reader screening for current "
+              "versions. Name the version in Skills and keep the opening line unversioned ('Java / Spring').")
+
     # ---- keywords
+    parts = {"headline": doc.get("headline") or "", "summary": doc.get("summary") or "",
+             "skills": "\n".join(", ".join(v) for v in doc["skills"].values()), "bullets": [b for _, _, b in bullets]}
     resume_text = all_text
     if jd_text:
-        jd_keywords(r, resume_text, jd_text, doc)
+        jd_keywords(r, resume_text, jd_text, doc, parts, top_text)
     if use_market:
-        market_keywords(r, resume_text)
+        market_keywords(r, resume_text, parts)
     return r
 
 
@@ -733,7 +870,13 @@ def bullet_line_counts(pdf: dict, bullets: list[str]) -> list[tuple[int, str]] |
     return out
 
 
-def jd_keywords(r: Report, resume: str, jd: str, doc: dict) -> None:
+SKILLS_ONLY_NOTE = ("Textkernel/Sovren date a skill by the job it appears under, so a term only in Skills gets no "
+                    "months of use or last-used date, and keyword scorers weigh a term in Skills plus a bullet with a "
+                    "number highest. Where the fact ledger supports it, use the term in a bullet; otherwise list it in "
+                    "best-fit-plan.md as a zero-tenure risk. Never add it to a bullet without a fact behind it.")
+
+
+def jd_keywords(r: Report, resume: str, jd: str, doc: dict, parts: dict | None = None, top_text: str = "") -> None:
     # Saved postings carry a header (URL, title, notes) before a "---" line;
     # only the posting text below it counts.
     jd = re.sub(r"https?://\S+", " ", posting_body(jd))
@@ -752,7 +895,9 @@ def jd_keywords(r: Report, resume: str, jd: str, doc: dict) -> None:
         wt += weight
         got += weight if have else 0
         rows.append({"term": canon, "jd_form": in_req or in_nice, "required": bool(in_req),
-                     "resume_form": have, "exact": bool(exact)})
+                     "resume_form": have, "exact": bool(exact),
+                     "placement": placement(parts, spell) if parts and have else [],
+                     "top_third": bool(have and top_text and find_term(top_text, spell))})
     rate = got / wt if wt else None
     r.data["jd"] = {"match_rate": rate, "terms": sorted(rows, key=lambda x: (not x["required"], x["resume_form"] is not None, x["term"]))}
     if rate is not None:
@@ -764,21 +909,39 @@ def jd_keywords(r: Report, resume: str, jd: str, doc: dict) -> None:
         inexact = [f"{x['term']} (posting: '{x['jd_form']}', resume: '{x['resume_form']}')" for x in rows if x["resume_form"] and not x["exact"]]
         if inexact:
             r.add("keywords", "low", "Exact wording", "Same skill, different form; ATS searches match exact forms: " + "; ".join(inexact))
+        present_req = [x for x in rows if x["required"] and x["resume_form"]]
+        skills_only = [x["term"] for x in present_req if x["placement"] and not any(p.startswith("bullet") for p in x["placement"])]
+        if skills_only:
+            r.add("keywords", "medium" if len(skills_only) >= 3 else "low", "Keyword placement",
+                  f"Required terms only in Skills/headline, in no bullet: {', '.join(skills_only)}. " + SKILLS_ONLY_NOTE)
+        low_down = [x["term"] for x in present_req if not x["top_third"]]
+        if top_text and present_req and len(low_down) > len(present_req) / 2:
+            r.add("keywords", "low", "Top third",
+                  f"{len(low_down)} of {len(present_req)} required terms the resume has sit below the headline, summary "
+                  f"and first three bullets: {', '.join(low_down[:8])}. Recruiters skim the top third first; move the "
+                  "bullets that carry them up where the order is a choice.")
     title = next((l.strip() for l in jd.splitlines() if l.strip()), "")
     if title and doc.get("headline") and not any(w.lower() in doc["headline"].lower() for w in re.findall(r"[A-Za-z]{4,}", title)[:3]):
         r.add("keywords", "low", "Job title", f"Headline doesn't echo the posting title '{title[:80]}' "
               "(framework/resume-rules.md: a headline under the name that echoes the title).")
 
 
-def market_keywords(r: Report, resume: str) -> None:
+def market_keywords(r: Report, resume: str, parts: dict | None = None) -> None:
     counts, total = market_terms(3)
     if not total:
         return
     terms = canonical_terms(list(counts))
     rows = []
     for canon, n in counts.most_common(40):
-        have = find_term(resume, terms.get(canon, [canon]))
-        rows.append({"term": canon, "postings": n, "share": n / total, "resume_form": have})
+        spell = terms.get(canon, [canon])
+        have = find_term(resume, spell)
+        rows.append({"term": canon, "postings": n, "share": n / total, "resume_form": have,
+                     "placement": placement(parts, spell) if parts and have else []})
+    skills_only = [f"{x['term']} ({round(100 * x['share'])}%)" for x in rows[:25]
+                   if x["placement"] and not any(p.startswith("bullet") for p in x["placement"])]
+    if skills_only:
+        r.add("keywords", "info", "Keyword placement",
+              f"Top-25 market terms only in Skills, in no bullet: {', '.join(skills_only)}. " + SKILLS_ONLY_NOTE)
     r.data["market"] = {"postings": total, "terms": rows}
     top = rows[:25]
     covered = [x for x in top if x["resume_form"]]
@@ -825,13 +988,15 @@ def render(r: Report, doc: dict, pdf: dict, paths: dict) -> str:
     if r.data.get("jd"):
         j = r.data["jd"]
         L += ["", f"## Posting keywords ({round(100 * j['match_rate']) if j['match_rate'] is not None else '-'}% match)", "",
-              "| Term | In posting as | Required | In resume as |", "| --- | --- | --- | --- |"]
-        L += [f"| {t['term']} | {t['jd_form']} | {'yes' if t['required'] else 'nice'} | {t['resume_form'] or '**missing**'} |" for t in j["terms"]]
+              "| Term | In posting as | Required | In resume as | Where | Top third |", "| --- | --- | --- | --- | --- | --- |"]
+        L += [f"| {t['term']} | {t['jd_form']} | {'yes' if t['required'] else 'nice'} | {t['resume_form'] or '**missing**'} | "
+              f"{', '.join(t['placement']) or '-'} | {'yes' if t['top_third'] else '-'} |" for t in j["terms"]]
     if r.data.get("market"):
         m = r.data["market"]
-        L += ["", f"## Market keywords ({m['postings']} saved postings)", "", "| Term | Postings | Share | In resume as |",
-              "| --- | --- | --- | --- |"]
-        L += [f"| {t['term']} | {t['postings']} | {round(100 * t['share'])}% | {t['resume_form'] or '—'} |" for t in m["terms"]]
+        L += ["", f"## Market keywords ({m['postings']} saved postings)", "", "| Term | Postings | Share | In resume as | Where |",
+              "| --- | --- | --- | --- | --- |"]
+        L += [f"| {t['term']} | {t['postings']} | {round(100 * t['share'])}% | {t['resume_form'] or '—'} | "
+              f"{', '.join(t['placement']) or '—'} |" for t in m["terms"]]
     L += ["", "## How a parser reads the PDF", ""]
     for name, text in pdf["extractors"].items():
         head = " / ".join(x.strip() for x in text.splitlines() if x.strip())[:400]
@@ -941,6 +1106,7 @@ def main() -> int:
             pass
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("app", nargs="?", help="<company>_<role> under 03-applications (default: master resume)")
+    ap.add_argument("--track", help="a track base, 02-resume/tracks/<name>/ (tools/make_track.py)")
     ap.add_argument("--tex")
     ap.add_argument("--pdf")
     ap.add_argument("--jd", help="posting text file to match against")
@@ -958,7 +1124,7 @@ def main() -> int:
     if a.calibrate:
         print(calibrate())
         return 0
-    base = APPS / a.app if a.app else MASTER
+    base = APPS / a.app if a.app else MASTER / "tracks" / a.track if a.track else MASTER
     tex = Path(a.tex) if a.tex else base / "resume.tex"
     pdf = Path(a.pdf) if a.pdf else base / PDF_NAME
     if a.terms:

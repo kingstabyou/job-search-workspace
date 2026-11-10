@@ -1,0 +1,926 @@
+# System design test bank. Shipped with the workspace; general engineering knowledge only. The coach quizzes from these; `tools/sysdesign.py` picks the cards.
+#
+# One card = one thing an interviewer can probe, with the answer key the coach grades against.
+#   id     SD-###, never reused
+#   tp     topic IDs from ../interview-feed/topics.toml (the same taxonomy as the question feed and its ratings)
+#   lv     recall  (name it: definitions, lists, numbers)            -> rating 1 "can name it"
+#          why     (explain the mechanism or the trade-off)          -> rating 2 "can explain it"
+#          apply   (a scenario: diagnose and fix)                    -> rating 2
+#          defend  (hold a position under follow-ups)                -> rating 3 "can defend it"
+#   q      the question as the coach asks it
+#   a      the points a full answer covers. Grade 2 = the core points unprompted, 1 = partly or with hints, 0 = missed
+#   trap   (optional) the misconception the card is there to catch
+#   ev     (personal copy only: 06-interview-prep/system-design/cards.toml) inventory items to bring in as the
+#          candidate's own example. Candidates, not claims: check the approach graph and knowledge base first
+#   src    notes (written from third-party study notes, in our own words) or std (standard material)
+#
+# Everything here is general engineering knowledge. Nothing in this file is a claim about anyone's work.
+#   python tools/sysdesign.py check | quiz | card | log | sheet
+
+# Which feed topics the coach covers: these domains, plus the extras, minus the skips (SQL coding and low-level design
+# are practised elsewhere: the lesson decks and round mocks).
+scope_domains = ["dist", "scale", "db", "msg", "api", "ms", "sec", "design"]
+scope_extra = ["ops-observe", "ops-release", "spring-n1", "ai-design"]
+scope_skip = ["db-joins", "db-window", "db-agg", "db-catalog", "db-jdbc", "db-constraints", "dc-parking", "dc-lru", "sec-crypto"]
+
+# ---------------------------------------------------------------- the interview itself
+
+[[card]]
+id = "SD-001"
+tp = ["dc-tradeoff"]
+lv = "recall"
+q = "What are the steps of a 45-minute system design interview, and roughly how long does each get?"
+a = ["Clarify: functional and non-functional requirements, scale, consistency and latency needs (about 5 min)", "Estimate: average and peak QPS, storage, bandwidth, read/write ratio (3 to 5 min)", "API and data model (about 10 min)", "High-level design: draw the request path end to end (about 10 min)", "Deep dive on the one or two hardest parts, chosen with the interviewer (10 to 15 min)", "Wrap up: bottlenecks, failure modes, monitoring, what you'd do next (3 to 5 min)"]
+trap = "Drawing boxes before agreeing what the system must do and at what scale."
+src = "std"
+
+[[card]]
+id = "SD-002"
+tp = ["dc-tradeoff"]
+lv = "why"
+q = "Why does every design choice need a 'what it costs' sentence, and which costs come up most?"
+a = ["Interviewers score trade-offs, not component lists", "Common costs: consistency (stale reads), latency (an extra hop), operations (one more system to run and page on), money (egress, memory), complexity (new failure modes)", "Name the alternative you rejected and when it would win"]
+src = "std"
+
+[[card]]
+id = "SD-003"
+tp = ["dc-tradeoff"]
+lv = "apply"
+q = "A colleague wants Kafka, Redis, Elasticsearch and Kubernetes for a new internal tool with 200 users. How do you respond?"
+a = ["Start with one service and one relational database", "Each tool enters when a specific problem demands it", "Triggers: shared counters or sub-ms state -> Redis; fuzzy search -> a search engine; replayable high-volume events -> Kafka; many services to schedule and heal -> Kubernetes", "The cost of adding early: more to run, monitor, secure and upgrade"]
+trap = "Choosing tools from a roadmap instead of from a problem."
+src = "notes"
+
+[[card]]
+id = "SD-004"
+tp = ["dc-estimate"]
+lv = "recall"
+q = "Seconds in a day? And 1 million and 100 million requests a day are about how many a second?"
+a = ["86,400 seconds, about 10^5", "1M a day is about 12 a second on average", "100M a day is about 1,200 a second", "Peak is usually 2 to 10 times the average: say which multiplier you assume"]
+src = "std"
+
+[[card]]
+id = "SD-005"
+tp = ["dc-estimate"]
+lv = "apply"
+q = "Estimate storage and write rate for a chat app: 50M daily users, 40 messages each a day, about 100 bytes a message, kept 5 years."
+a = ["50M x 40 = 2B messages a day", "2B x 100 B = 200 GB a day; about 73 TB a year; about 365 TB in 5 years", "Times 3 replicas: about 1.1 PB, so a horizontally scalable store", "2B / 86,400 is about 23k writes a second on average; peak maybe 100k"]
+src = "std"
+
+[[card]]
+id = "SD-006"
+tp = ["dc-estimate"]
+lv = "recall"
+q = "Orders of magnitude: a memory read, an SSD random read, a round trip in one datacenter, a disk seek, a round trip across continents."
+a = ["Memory about 100 ns", "SSD random read about 0.1 ms (16 to 150 microseconds)", "Same-datacenter round trip about 0.5 ms", "Spinning-disk seek about 10 ms", "California to Europe and back about 150 ms", "So a RAM cache hit is roughly 100 times faster than a database round trip, and a cross-region call costs more than most queries"]
+src = "std"
+
+[[card]]
+id = "SD-007"
+tp = ["dist-availability"]
+lv = "recall"
+q = "Downtime a year at 99.9%, 99.99% and 99.999%. And two 99.9% dependencies called in series?"
+a = ["99.9% is about 8.8 hours a year", "99.99% about 53 minutes", "99.999% about 5 minutes", "In series availabilities multiply: 0.999 x 0.999 is about 99.8%", "Redundant copies in parallel: 1 - (0.001)^2"]
+src = "std"
+
+# ---------------------------------------------------------------- edge and traffic
+
+[[card]]
+id = "SD-010"
+tp = ["scale-proxy", "scale-lb", "ms-gateway"]
+lv = "recall"
+q = "Reverse proxy, load balancer, API gateway: the one question each answers."
+a = ["Reverse proxy: where should I forward this? Hides backends, terminates TLS, caches static content", "Load balancer: which healthy copy gets this? Spreads load across identical replicas with health checks", "API gateway: which service gets this, and which policies apply? Path routing, auth, rate limits, logging", "One product can do several jobs (nginx as proxy and balancer; Kong or Traefik as all three)", "Typical chain: CDN, external load balancer, gateway, internal load balancer, service instances"]
+src = "notes"
+
+[[card]]
+id = "SD-011"
+tp = ["scale-lb"]
+lv = "why"
+q = "Round robin, least connections, weighted, IP hash, consistent hashing: when does each fit?"
+a = ["Round robin: identical servers, uniform request cost", "Least connections: long or uneven requests (WebSockets, downloads, slow queries)", "Weighted: servers of different sizes", "IP hash or sticky sessions: the server holds local state; costs uneven load (many users behind one NAT) and lost sessions when it dies", "Consistent hashing: caches or shards where moving keys is expensive", "Better default: stateless servers, state in Redis, least connections"]
+src = "notes"
+
+[[card]]
+id = "SD-012"
+tp = ["scale-net"]
+lv = "recall"
+q = "TCP vs UDP, and Layer 4 vs Layer 7 load balancing."
+a = ["TCP: handshake, ordered, retransmits; for APIs, payments, auth", "UDP: no handshake or retransmission; for live video, VoIP and games, where a late packet is useless", "L4 balances TCP connections by address and port: fast, protocol-agnostic, keeps long connections pinned", "L7 reads HTTP: routes by path or header, terminates TLS, but costs more CPU and must handle the WebSocket upgrade"]
+src = "notes"
+
+[[card]]
+id = "SD-013"
+tp = ["dist-availability", "dist-lifecycle"]
+lv = "apply"
+q = "You put one load balancer in front of three app servers. What's still a single point of failure, and how do you remove it?"
+a = ["The load balancer itself", "Run two, active-active or active-passive, with health checks between them and failover by floating IP, DNS or anycast", "Check the rest: database primary, cache, region, DNS provider, the deploy pipeline", "App tier: stateless servers with health checks every few seconds, evicted automatically when unhealthy"]
+src = "notes"
+
+[[card]]
+id = "SD-014"
+tp = ["scale-cdn", "dc-media"]
+lv = "apply"
+q = "Users upload 15 MB videos through your API servers and their network cards are saturated. Redesign the upload and download path."
+a = ["The API hands out a time-limited pre-signed upload URL", "The client uploads straight to object storage; the API never carries the bytes", "On success the client sends only the object key; the API stores metadata", "Downloads: pre-signed download URLs, served through a CDN with HTTP range requests", "Large files: chunked or resumable upload; processing (scan, transcode) triggered by an upload event"]
+src = "notes"
+
+[[card]]
+id = "SD-015"
+tp = ["scale-cdn"]
+lv = "why"
+q = "Why keep media files out of the relational database, and what goes where?"
+a = ["Blobs are large and immutable: object storage is cheap per GB, durable, and serves byte ranges", "The database holds metadata you query and join (owner, title, key, duration)", "Blobs in the database bloat backups, replication and the buffer cache", "A CDN keeps popular objects near users, cutting latency and egress cost"]
+src = "std"
+
+[[card]]
+id = "SD-016"
+tp = ["scale-hash", "db-shard"]
+lv = "why"
+q = "Why does hash(key) % N fall apart when you add a node, and how does consistent hashing fix it?"
+a = ["Changing N changes almost every key's remainder, so nearly all data moves", "Consistent hashing puts nodes and keys on a ring; a key belongs to the next node clockwise", "Adding a node moves only the keys between it and its neighbour, about 1/N of them", "Virtual nodes (many points per server) even out load and spread a dead node's keys over many survivors"]
+src = "notes"
+
+[[card]]
+id = "SD-017"
+tp = ["scale-out"]
+lv = "why"
+q = "Vertical vs horizontal scaling: what each buys, and what has to be true before you can scale out?"
+a = ["Vertical: a bigger machine; no code change, but a hard ceiling, a single point of failure and costly top sizes", "Horizontal: more machines behind a load balancer; near-linear capacity and redundancy", "Precondition: stateless app servers (sessions, caches, uploads moved to shared stores)", "The database usually becomes the next limit: replicas for reads, then caching, then sharding"]
+src = "notes"
+
+[[card]]
+id = "SD-018"
+tp = ["scale-out", "scale-bottleneck"]
+lv = "apply"
+q = "You doubled the app servers from 4 to 8 and throughput barely moved. What do you check, in order?"
+a = ["Find the shared bottleneck: database CPU, locks or connections; a cache; a downstream API; a single queue consumer", "Connection pool: 8 servers x pool size may exceed what the database accepts", "Contention: hot rows or a global lock serialize the work", "Measure first: per-tier latency and saturation (USE: utilization, saturation, errors), then fix the tier that's saturated", "Autoscaling only helps if the bottleneck scales with it"]
+src = "std"
+
+[[card]]
+id = "SD-019"
+tp = ["scale-bottleneck", "ops-observe"]
+lv = "apply"
+q = "Response times jump at 9 PM but CPU and memory look fine. Where does the time go, and how do you find out?"
+a = ["Waiting, not computing: database locks, connection-pool waits, thread-pool queues, GC pauses, a slow downstream, network or DNS", "Look at latency by tier (traces), pool wait times, thread dumps, slow-query and lock logs", "Check what else runs at 9 PM: batch jobs, backups, a cron, a traffic shift", "Fix the wait you found, then re-measure; don't add servers blindly"]
+src = "std"
+
+# ---------------------------------------------------------------- caching
+
+[[card]]
+id = "SD-020"
+tp = ["scale-cache"]
+lv = "recall"
+q = "Cache-aside, read-through, write-through, write-behind: what each does."
+a = ["Cache-aside: read the cache; on a miss read the database and fill the cache; invalidate on write. The usual default", "Read-through: the cache layer loads from the database on a miss", "Write-through: writes go to cache and database together; fresh reads, slower writes", "Write-behind: write to the cache, flush later; fast, but loses data if the cache dies first"]
+src = "std"
+
+[[card]]
+id = "SD-021"
+tp = ["scale-cache", "dc-booking"]
+lv = "apply"
+q = "Booked rooms still show as available for up to 5 minutes after a booking. Where's the bug, and the fix?"
+a = ["The availability cache is only expired by its TTL, never invalidated on the write", "After the booking commits, delete or update the key (inventory:{hotel}:{room_type}:{date})", "Delete after the commit, not before, or a concurrent read refills the old value", "Keep the TTL as a backstop for a missed invalidation", "For the search index: stream changes (CDC) instead of a batch rebuild; the booking-time check stays the truth"]
+src = "notes"
+
+[[card]]
+id = "SD-022"
+tp = ["scale-cache"]
+lv = "why"
+q = "What is a cache stampede, and how do you prevent one?"
+a = ["A hot key expires and many requests miss at once and hit the database together", "Single flight: one request rebuilds while others wait or get the stale value", "Refresh early (or probabilistically) before expiry", "Add jitter to TTLs so keys don't expire together", "Serve stale while revalidating"]
+src = "std"
+
+[[card]]
+id = "SD-023"
+tp = ["scale-cache"]
+lv = "defend"
+q = "'Just cache everything for an hour.' Defend a better eviction and invalidation policy under follow-ups."
+a = ["A TTL alone means up to an hour stale: fine for reference data, wrong for inventory or balances", "Sort data by lifecycle: live state stays, finished state goes, reference data can be reloaded", "Invalidate on the event that changes the data; TTL as the backstop", "Bound every cache (LRU, or W-TinyLFU as in Caffeine)", "Mind the miss cost: aggressive eviction moves load to the database; stagger reloads after a restart"]
+src = "std"
+
+[[card]]
+id = "SD-024"
+tp = ["scale-redis"]
+lv = "recall"
+q = "What is Redis good for in a design, and when shouldn't it be the answer?"
+a = ["Good: cache, sessions, rate-limit counters (atomic INCR), leaderboards (sorted sets), short leases, pub/sub, a presence registry with TTLs", "Data lives in RAM: size and cost limits", "Persistence (RDB snapshots, AOF) can still lose recent writes: not the primary store for money", "Commands run one at a time: a slow command blocks everyone"]
+src = "std"
+
+# ---------------------------------------------------------------- databases
+
+[[card]]
+id = "SD-030"
+tp = ["db-nosql", "scale-search", "ai-embed"]
+lv = "recall"
+q = "Match a store to each access pattern: session lookup by key, product catalog with nested attributes, 500k chat writes a second, 4-hop fraud-ring traversal, fuzzy text search, semantic similarity for RAG, a financial ledger."
+a = ["Session: key-value (Redis, DynamoDB)", "Catalog: document store (MongoDB)", "Chat writes: wide-column (Cassandra, ScyllaDB)", "Fraud rings: graph database (Neo4j)", "Fuzzy search: search engine (Elasticsearch)", "Semantic similarity: vector store (pgvector, Pinecone)", "Ledger: relational, for ACID and constraints", "Default: start with PostgreSQL and add a store only when an access pattern breaks it"]
+src = "notes"
+
+[[card]]
+id = "SD-031"
+tp = ["db-nosql"]
+lv = "why"
+q = "DynamoDB keeps data on SSD, not RAM, yet answers in single-digit milliseconds. Why?"
+a = ["Speed comes from the access pattern: hash the partition key, go straight to one partition", "No planner, joins or scans", "The price: tables are designed per query, and ad-hoc queries are hard"]
+trap = "Thinking key-value stores are fast only because of RAM."
+src = "notes"
+
+[[card]]
+id = "SD-032"
+tp = ["db-nosql", "dc-writeheavy"]
+lv = "why"
+q = "Why does Cassandra absorb 500k writes a second where a single PostgreSQL primary can't?"
+a = ["Leaderless: any node coordinates a write; add nodes to scale", "LSM tree: commit log plus in-memory memtable, flushed to immutable SSTables, so writes are sequential I/O", "PostgreSQL updates B-trees in place (random I/O) behind one write primary", "Costs: reads may merge several SSTables, compaction, queries designed around the partition key, tunable and often eventual consistency"]
+src = "notes"
+
+[[card]]
+id = "SD-033"
+tp = ["db-nosql"]
+lv = "defend"
+q = "'NoSQL has no transactions, so we can't use it for orders.' Respond, then hold your position under follow-ups."
+a = ["Outdated: MongoDB has multi-document transactions since 4.0; DynamoDB has TransactWriteItems", "They are an escape hatch: DynamoDB transactions are declared up front (no read-then-decide), capped at 100 items or 4 MB, and cost double write capacity", "No foreign keys or referential integrity", "For a ledger with rich invariants, relational stays the default"]
+src = "notes"
+
+[[card]]
+id = "SD-034"
+tp = ["db-isolation"]
+lv = "recall"
+q = "The four isolation levels and the anomaly each one stops. What does your own database default to?"
+a = ["Read uncommitted: dirty reads possible", "Read committed: no dirty reads; non-repeatable reads and lost updates still possible. Default in PostgreSQL and Oracle", "Repeatable read: a row reads the same twice; phantoms possible in the standard (PostgreSQL's snapshot prevents them)", "Serializable: as if one at a time; transactions may abort and must be retried", "Oracle offers read committed and serializable (snapshot-based); it has no repeatable read level"]
+src = "std"
+
+[[card]]
+id = "SD-035"
+tp = ["db-locking", "db-isolation", "dc-booking"]
+lv = "apply"
+q = "Two users book the last room at the same moment under READ COMMITTED and both succeed. Why, and give two fixes."
+a = ["Check-then-act race: both read 99 of 100 reserved, both pass the check, both commit", "Atomic conditional update: UPDATE ... SET reserved = reserved + 1 WHERE ... AND reserved + 1 <= total, then check the affected row count", "Pessimistic: SELECT ... FOR UPDATE in the transaction, then update", "Optimistic version column with retry, or SERIALIZABLE with retry", "Plus an idempotency key (UNIQUE reservation_id) for double clicks"]
+src = "notes"
+
+[[card]]
+id = "SD-036"
+tp = ["db-locking"]
+lv = "why"
+q = "Optimistic vs pessimistic locking: when does each win?"
+a = ["Optimistic: read a version, write WHERE version = n, retry when 0 rows change. Wins when conflicts are rare", "Pessimistic: lock the row first (SELECT FOR UPDATE). Wins when conflicts are frequent or a retry is expensive", "Pessimistic risks: lock waits, deadlocks, locks held across slow calls", "Never hold a database lock across a network call to another service"]
+src = "std"
+
+[[card]]
+id = "SD-037"
+tp = ["db-sqlsem"]
+lv = "recall"
+q = "In what order is a SELECT logically evaluated, and why does WHERE total > 100 fail when total is a SELECT alias?"
+a = ["FROM and JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT", "WHERE runs before SELECT, so the alias doesn't exist yet", "ORDER BY runs after SELECT and can use it", "Fix: repeat the expression, or wrap the query in a subquery or CTE"]
+src = "notes"
+
+[[card]]
+id = "SD-038"
+tp = ["db-sqlsem"]
+lv = "apply"
+q = "WHERE category_id NOT IN (SELECT id FROM archived) suddenly returns zero rows. Why, and the fix?"
+a = ["A NULL appeared in archived.id", "x NOT IN (3, 7, NULL) means x <> 3 AND x <> 7 AND x <> NULL; the last is UNKNOWN, so the predicate is never TRUE", "Use NOT EXISTS correlated on the id: it ignores NULLs", "Or add WHERE id IS NOT NULL inside the subquery"]
+trap = "Treating NULL as a value instead of 'unknown'."
+src = "notes"
+
+[[card]]
+id = "SD-039"
+tp = ["spring-n1", "db-sqlsem"]
+lv = "apply"
+q = "A dashboard runs one query for 500 users, then one per user for their orders, then counts rows in application code. It takes 42 seconds. Fix it."
+a = ["N+1: 501 round trips", "Push the work into the database: one JOIN with GROUP BY, COUNT and SUM, HAVING for the filter", "Select only the needed columns; never pull rows to count them", "In an ORM: fetch join or entity graph, or batch fetching (WHERE id IN, chunked for big lists)", "Index orders(user_id)"]
+src = "notes"
+
+[[card]]
+id = "SD-040"
+tp = ["db-index"]
+lv = "why"
+q = "How does a B-tree index speed up a query, and when does an index hurt or get ignored?"
+a = ["A sorted tree: lookups and range scans in O(log n) instead of a full scan", "Composite (a, b) works left to right: helps a = ? and a = ? AND b = ?, not b alone", "A covering index answers from the index without touching the table", "Costs: every write updates every index; storage", "Ignored for low-selectivity filters, or when a function wraps the column (WHERE UPPER(x) = ...) without a function index"]
+src = "std"
+
+[[card]]
+id = "SD-041"
+tp = ["db-replicas", "dist-cqrs"]
+lv = "why"
+q = "A five-table dashboard join takes 12 seconds. Will three read replicas fix it?"
+a = ["No: replicas spread read volume, but each one runs the same 12-second plan", "The problem is the shape of the data, not the load", "Fix: a precomputed read model (CQRS projection or materialized view) shaped for the dashboard", "Replicas also bring replication lag"]
+trap = "Assuming more copies make one slow query fast."
+src = "notes"
+
+[[card]]
+id = "SD-042"
+tp = ["db-replicas", "dist-consistency"]
+lv = "recall"
+q = "What is replication lag, and how do you give a user read-your-own-writes on replicas?"
+a = ["Async replicas apply the primary's log later: reads can be stale by milliseconds to seconds", "Route a user's reads to the primary for a short time after they write, or until the replica reaches the write's log position", "Synchronous replication removes lag for that replica but slows every write", "Monitor lag and take a lagging replica out of rotation"]
+src = "std"
+
+[[card]]
+id = "SD-043"
+tp = ["db-shard"]
+lv = "why"
+q = "How do you choose a shard key, and what goes wrong with a bad one?"
+a = ["The key most requests filter by, so a request touches one shard (hotels by hotel_id keeps a booking on one shard)", "It must spread load: high cardinality, no single hot value", "Bad keys: a timestamp (all writes to the newest shard), a celebrity user (hot partition)", "Cross-shard queries need scatter-gather; cross-shard transactions need sagas or 2PC", "Resharding hurts: many logical shards or consistent hashing from the start"]
+src = "notes"
+
+[[card]]
+id = "SD-044"
+tp = ["db-migrations", "ops-release"]
+lv = "apply"
+q = "Rename phone to mobile_number on a live table, with rolling deploys and no downtime."
+a = ["Expand: add mobile_number, nullable", "Deploy code that writes both, still reads phone", "Backfill old rows in small batches (say 1,000 a transaction)", "Deploy code that reads mobile_number and still writes both, for rollback", "Contract: stop writing phone, then drop it", "Old and new code both work at every step"]
+src = "notes"
+
+[[card]]
+id = "SD-045"
+tp = ["db-migrations"]
+lv = "why"
+q = "Why does adding a NOT NULL column without a default during the expand step break production?"
+a = ["The old version's INSERTs don't include the column", "The database rejects them while old instances are still serving", "Expand-phase columns are nullable or have a safe default; NOT NULL comes in the contract phase"]
+src = "notes"
+
+[[card]]
+id = "SD-046"
+tp = ["db-migrations"]
+lv = "why"
+q = "Someone adds the new column, copies the data across, then deploys code that uses only the new column. Why is data still lost?"
+a = ["They skipped the dual-write step", "During and after the copy, old instances keep writing only the old column", "Those writes never reach the new column, which ends up empty or stale", "Deploy dual-writing code first, then backfill"]
+src = "notes"
+
+[[card]]
+id = "SD-047"
+tp = ["db-tx"]
+lv = "recall"
+q = "What does each ACID property guarantee?"
+a = ["Atomicity: all or nothing", "Consistency: constraints hold before and after", "Isolation: concurrent transactions don't see each other's partial work, to the chosen level", "Durability: once committed it survives a crash (the write-ahead log)"]
+src = "std"
+
+[[card]]
+id = "SD-048"
+tp = ["db-pool"]
+lv = "why"
+q = "Why does a connection pool exist, and what happens when it runs out?"
+a = ["A new database connection is expensive (TCP, TLS, auth); a pool reuses a fixed set", "Exhausted: requests queue for a connection, then time out, and latency climbs everywhere", "Usual causes: slow queries, connections held across network calls, leaks", "Size it from what the database can take, not from the thread count; one pool per dependency is a bulkhead"]
+src = "std"
+
+[[card]]
+id = "SD-049"
+tp = ["db-modeling", "db-optimize"]
+lv = "why"
+q = "Normalize or denormalize? And how do you approach a slow query?"
+a = ["Normalize the write model: one fact in one place, constraints enforce integrity", "Denormalize for reads that must be fast: pre-joined or pre-aggregated copies, kept in sync by events or jobs; the cost is update work and staleness", "Slow query: read the plan (EXPLAIN; Oracle's execution plan), look for full scans, bad join orders, row-estimate errors", "Then: the right index, fewer rows earlier, avoid functions on indexed columns, batch instead of N+1, check statistics"]
+src = "std"
+
+# ---------------------------------------------------------------- messaging
+
+[[card]]
+id = "SD-050"
+tp = ["msg-queues"]
+lv = "why"
+q = "Why put a queue between the checkout API and the payment, inventory and email work?"
+a = ["The API enqueues and returns at once; workers go at their own pace", "A spike fills the queue instead of exhausting web threads", "A slow or down consumer doesn't fail the user's request", "Costs: eventual consistency ('order received'), and failures handled later with compensations and notifications"]
+src = "notes"
+
+[[card]]
+id = "SD-051"
+tp = ["dist-delivery"]
+lv = "recall"
+q = "At-most-once, at-least-once, exactly-once: what each means, and which one you get by default."
+a = ["At-most-once: acknowledge before processing; a crash loses the message", "At-least-once: acknowledge after processing; a crash means redelivery and duplicates. The usual default", "Exactly-once in practice: at-least-once plus idempotent processing (dedup by message ID, or the offset and the result in one transaction)", "Kafka's exactly-once covers Kafka-to-Kafka with transactions, not your side effects elsewhere"]
+src = "std"
+
+[[card]]
+id = "SD-052"
+tp = ["msg-queues", "msg-kafka"]
+lv = "recall"
+q = "Push vs pull brokers: the difference, and which tools are which."
+a = ["Push: the broker sends to consumers (RabbitMQ, ActiveMQ and JMS); needs a prefetch limit so a slow consumer isn't flooded", "Pull: consumers fetch when ready (Kafka, SQS); natural backpressure", "SQS: managed task queue with DLQs and delays. RabbitMQ: routing exchanges and priorities. Kafka: a replayable partitioned log for high-throughput streams"]
+src = "notes"
+
+[[card]]
+id = "SD-053"
+tp = ["msg-queues"]
+lv = "apply"
+q = "One message keeps failing and is redelivered forever, holding up the queue. What do you do?"
+a = ["Cap retries, with backoff", "Then move it to a dead-letter queue with the error attached", "Alert on DLQ depth; a way to inspect, fix and replay", "Tell poison (bad data, never succeeds) from transient (a dependency down) failures"]
+src = "std"
+
+[[card]]
+id = "SD-054"
+tp = ["msg-kafka"]
+lv = "recall"
+q = "Kafka basics: topic, partition, offset, consumer group. Where is ordering guaranteed?"
+a = ["A topic is split into partitions; each partition is an ordered append-only log", "Order holds only within a partition: key by entity ID (order_id) to keep one entity's events in order", "In a consumer group each partition goes to one consumer, so parallelism is capped by the partition count", "Consumers commit offsets; messages stay for the retention period and can be replayed"]
+src = "std"
+
+[[card]]
+id = "SD-055"
+tp = ["msg-kafka", "dist-delivery"]
+lv = "apply"
+q = "Kafka is down for 30 seconds and messages your chat servers already acknowledged to users as SENT are lost. Redesign."
+a = ["Don't acknowledge the user until the message is durable somewhere", "On publish failure, append to a local disk log plus a bounded memory buffer and retry with backoff", "On recovery replay the local log into Kafka with message IDs, so consumers deduplicate", "Producer settings: acks=all, retries, idempotent producer", "Alternative: write to the database first and relay through an outbox"]
+src = "notes"
+
+[[card]]
+id = "SD-056"
+tp = ["msg-kafka"]
+lv = "why"
+q = "One huge customer's partition lags while the other consumers sit idle. Why, and what can you do?"
+a = ["Keying by customer_id puts all of that customer's events in one partition: a hot partition", "Only one consumer in the group can read it", "Options: a finer key (customer_id plus order_id) if per-customer order isn't needed; salt the hot key over several partitions; a separate topic for the big customer", "The cost: you lose ordering at the level you split"]
+src = "std"
+
+[[card]]
+id = "SD-057"
+tp = ["msg-eda"]
+lv = "why"
+q = "Event notification vs event-carried state transfer: the difference and the trade-off."
+a = ["Notification: 'order 42 changed', and consumers call back for the details. Small events, but coupling and load on the source", "State transfer: the event carries what consumers need. No callback, but bigger events and copies that can go stale", "Either way consumers must handle duplicates and out-of-order events"]
+src = "std"
+
+[[card]]
+id = "SD-058"
+tp = ["msg-workers"]
+lv = "apply"
+q = "A nightly batch job runs on two servers by accident and processes everything twice. How do you schedule background jobs safely?"
+a = ["One scheduler leader (a lease or lock with a fencing token), or a managed scheduler", "Make the job idempotent anyway: process by key, record what's done, skip what's done", "Claim work items atomically (UPDATE ... SET owner WHERE owner IS NULL, or SELECT ... FOR UPDATE SKIP LOCKED) so workers can run in parallel without overlap", "Checkpoint progress so a crash resumes instead of restarting", "Alert when the job didn't run or ran long"]
+src = "std"
+
+[[card]]
+id = "SD-059"
+tp = ["msg-webhooks"]
+lv = "apply"
+q = "You receive webhooks from a payment provider. How do you handle them safely?"
+a = ["Verify the signature (HMAC over the body with a shared secret) and a timestamp to stop replays", "Respond 2xx quickly; do the work asynchronously from a queue", "Expect duplicates and any order: dedup by event ID, and a state machine that ignores stale transitions", "Reconcile periodically against the provider's API in case a webhook never arrives"]
+src = "std"
+
+# ---------------------------------------------------------------- consistency and transactions
+
+[[card]]
+id = "SD-060"
+tp = ["dist-outbox", "spring-tx", "msg-kafka"]
+lv = "apply"
+q = "A @Transactional method saves an order, then calls kafkaTemplate.send. Give two ways the database and Kafka end up disagreeing, and the fix."
+a = ["Send before commit, then the commit fails: a phantom event for an order that doesn't exist", "Commit, then the send fails or the pod dies: the order exists and no event ever goes out", "Outbox: insert the order and an outbox row in the same local transaction", "A relay (poller, or CDC on the log) publishes outbox rows and marks them sent", "At-least-once, so consumers deduplicate by event ID; key by order_id for ordering"]
+src = "notes"
+
+[[card]]
+id = "SD-061"
+tp = ["dist-outbox", "dist-txn"]
+lv = "why"
+q = "Why not use two-phase commit between the database and Kafka instead of an outbox?"
+a = ["Kafka doesn't take part in XA two-phase commit with your database", "2PC holds locks across a network round trip and blocks if the coordinator dies", "The outbox turns two writes into one local transaction plus an asynchronous relay"]
+src = "notes"
+
+[[card]]
+id = "SD-062"
+tp = ["dist-cdc", "scale-search"]
+lv = "why"
+q = "Keeping a search index current: dual writes vs a nightly sync vs change data capture."
+a = ["Dual writes from application code: a partial failure leaves the index and the database out of step", "Nightly sync: safe but hours stale", "CDC: Debezium reads the WAL or binlog, publishes to Kafka, an indexer consumes. Every committed change, seconds behind, no application changes", "CDC costs: another pipeline to run, schema changes to handle, still eventual consistency", "When the input is a file from outside, there is no log to tail: compare hashes instead"]
+src = "notes"
+
+[[card]]
+id = "SD-063"
+tp = ["dist-txn"]
+lv = "recall"
+q = "Walk through two-phase commit, and its fatal flaw."
+a = ["Prepare: the coordinator asks each participant; each logs the change durably, holds its locks, votes yes or no", "Commit: all yes, the coordinator logs commit and tells everyone; any no or a timeout, abort", "A yes is a promise: the participant must still be able to commit after a crash", "Flaw: if the coordinator dies after the votes, participants are in doubt and hold locks until it returns", "Fine inside one database cluster with fast links (Spanner, CockroachDB); bad across services owned by different teams"]
+src = "notes"
+
+[[card]]
+id = "SD-064"
+tp = ["dist-txn", "dc-payments"]
+lv = "apply"
+q = "Design order placement across order, payment and inventory services without two-phase commit."
+a = ["Saga: a sequence of local transactions, each with a compensating action", "Choreography (services react to each other's events: simple, flow is implicit) or orchestration (a coordinator drives the steps: explicit, one more component)", "Compensation is a semantic undo (refund, release stock), not a rollback", "Every step idempotent; step events published through an outbox", "The order shows its state: pending, confirmed, failed"]
+src = "std"
+
+[[card]]
+id = "SD-065"
+tp = ["ms-ddd", "dist-txn"]
+lv = "defend"
+q = "Why might you keep hotels and reservations in one database even in a service-based design? Hold the position when pushed on 'database per service'."
+a = ["They change together in one transaction: check inventory, insert the reservation", "One database gives local ACID; splitting forces sagas or 2PC", "Give a service its own store where the workload differs (chat logs, search, analytics)", "Cost: schema coupling; mitigate with clear ownership of each table", "Many writers from many teams on one schema is the distributed-monolith trap"]
+src = "notes"
+
+[[card]]
+id = "SD-066"
+tp = ["dist-cqrs"]
+lv = "recall"
+q = "Does CQRS require two databases and Kafka?"
+a = ["No. Level 1 is separate command and query code paths over one database", "Level 2: projectors keep denormalized read tables up to date from events", "Level 3: separate services and stores for reads and writes, scaled independently", "From level 2 on, the cost is eventual consistency between the write and read sides"]
+src = "notes"
+
+[[card]]
+id = "SD-067"
+tp = ["dist-cqrs"]
+lv = "recall"
+q = "Event sourcing: what's stored, how state is rebuilt, and what a snapshot is."
+a = ["Immutable events (OrderPlaced, OrderPaid), not the current row", "State is the replay of an entity's events", "A snapshot is saved state at event N, so replay starts from N", "The event store is the system of record; a broker only delivers messages", "Costs: queries need projections, old event versions need upcasters, ordering per aggregate"]
+src = "notes"
+
+[[card]]
+id = "SD-068"
+tp = ["dist-cqrs"]
+lv = "defend"
+q = "Would you use event sourcing for an order management system? Give a balanced answer and hold it under follow-ups."
+a = ["Gains: full audit trail, any past state, new read models by replay, bugs reproduced from the event stream", "Costs: every query needs a projection, event schema evolution, eventual consistency, team unfamiliarity", "Middle ground: current-state tables plus an append-only order-event history", "Choose it where audit and history are core (trading, finance), not for plain CRUD"]
+src = "std"
+
+[[card]]
+id = "SD-069"
+tp = ["dist-idem", "dc-payments"]
+lv = "apply"
+q = "A client taps Pay, the charge succeeds, the response is lost, and it retries. Make sure it's charged once."
+a = ["The client generates an Idempotency-Key per payment attempt and sends it on every retry", "The server stores key and result under a unique constraint; a repeat returns the stored result", "In-flight duplicates: insert the key as 'processing' first, so a concurrent retry waits or gets 409", "Keys expire after a window (say 24 hours)", "Pass the key on to the payment provider too"]
+src = "notes"
+
+[[card]]
+id = "SD-070"
+tp = ["dist-idem", "dist-delivery"]
+lv = "why"
+q = "Why do outbox relays and CQRS projectors both need idempotent consumers?"
+a = ["Delivery is at-least-once: a relay that crashes after publishing but before marking the row sent publishes it again", "Without dedup a projector double-counts or a consumer double-ships", "Track processed event IDs (an inbox table), or make the update naturally idempotent (set rather than increment; upsert by key)"]
+src = "notes"
+
+[[card]]
+id = "SD-071"
+tp = ["dist-consistency"]
+lv = "recall"
+q = "What does CAP actually say, and what framing is more useful day to day?"
+a = ["During a network partition you choose: consistency (refuse some requests) or availability (answer, maybe stale)", "Without a partition there's nothing to choose; PACELC adds 'else, latency vs consistency'", "Real choices are per operation: balances strong, timelines eventual", "Say what the user sees when data is stale"]
+src = "std"
+
+[[card]]
+id = "SD-072"
+tp = ["dist-consistency", "db-replicas"]
+lv = "apply"
+q = "A user changes their address, refreshes, and sees the old one. Where can that come from, and what do you do?"
+a = ["Replica lag, a cache not invalidated, or an eventually consistent read model", "Read-your-writes: route that user's reads to the primary briefly, or read the write model for their own data", "Invalidate the cache on the write", "Or show the new value from the client's own state"]
+src = "std"
+
+[[card]]
+id = "SD-073"
+tp = ["dist-lock"]
+lv = "why"
+q = "Why isn't a Redis lock with a TTL enough to protect a write, and what is a fencing token?"
+a = ["The holder can pause (GC, network) past the TTL; someone else takes the lock; both write", "Fencing token: the lock service hands out an increasing number and storage rejects writes carrying an older one", "Prefer database constraints or conditional writes: the lock is advice, the storage check is the guarantee"]
+src = "std"
+
+# ---------------------------------------------------------------- resilience
+
+[[card]]
+id = "SD-080"
+tp = ["dist-circuit"]
+lv = "recall"
+q = "Circuit breaker states, and what moves it between them."
+a = ["Closed: calls pass; failures and timeouts counted over a sliding window", "Open: tripped when the rate crosses a threshold; calls fail fast to a fallback", "Half-open: after a cooldown, a few probe calls go through", "Probes succeed: closed. Probes fail: open again and the timer restarts"]
+src = "notes"
+
+[[card]]
+id = "SD-081"
+tp = ["dist-circuit", "conc-pool"]
+lv = "why"
+q = "Bulkhead vs circuit breaker: what does each protect, and why use both?"
+a = ["Bulkhead isolates the caller's resources: a separate thread or connection pool, or semaphore, per dependency", "Circuit breaker stops calling a failing dependency and fails fast", "The bulkhead caps the damage while the breaker is still counting failures; once open, the breaker frees those threads and gives the dependency room to recover"]
+src = "notes"
+
+[[card]]
+id = "SD-082"
+tp = ["dist-circuit", "conc-pool"]
+lv = "apply"
+q = "A loyalty API slows to 25 seconds, fraud checks stop, and the JVM hangs. Explain, then fix."
+a = ["Both integrations shared one worker pool; loyalty calls held every thread (pool starvation)", "Bulkhead: a capped pool or semaphore just for loyalty", "Circuit breaker on the loyalty client, with a timeout far below 25 seconds", "Fallback: skip loyalty points or queue them for later; it's not critical", "A timeout on every outbound call"]
+src = "notes"
+
+[[card]]
+id = "SD-083"
+tp = ["dist-circuit"]
+lv = "defend"
+q = "Should a breaker count 400 and 404 responses as failures? And what goes wrong if half-open lets everything through? Defend your configuration."
+a = ["No: 4xx means a bad request or missing record, not an unhealthy service (429 is debatable)", "Count 5xx, timeouts and connection errors", "Half-open allows only a few probes (1 to 3); everything else keeps failing fast", "Otherwise the burst at the moment it half-opens knocks the recovering service over again"]
+src = "notes"
+
+[[card]]
+id = "SD-084"
+tp = ["dist-retry"]
+lv = "why"
+q = "How can retries make an outage worse, and how do you retry safely?"
+a = ["Every layer retrying multiplies load on a struggling service: a retry storm", "Exponential backoff with jitter spreads retries out", "Cap attempts, and keep a retry budget (say retries at most 10% of calls)", "Retry only idempotent operations, or ones carrying an idempotency key", "Retry at one layer, not at every layer"]
+src = "std"
+
+[[card]]
+id = "SD-085"
+tp = ["dist-backpressure"]
+lv = "why"
+q = "What is backpressure, and what is load shedding?"
+a = ["Backpressure: a full consumer slows producers down (bounded queues, pull-based consumption, TCP flow control)", "Load shedding: reject excess work early (429 or 503) to keep latency good for the rest", "Shed the least important traffic first", "An unbounded queue only hides overload until memory runs out"]
+src = "std"
+
+[[card]]
+id = "SD-086"
+tp = ["dist-lifecycle"]
+lv = "recall"
+q = "Liveness vs readiness checks, and what a graceful shutdown must do."
+a = ["Liveness: is the process stuck? Failing it gets the process restarted", "Readiness: can it take traffic now? Failing it takes it out of the load balancer", "Don't fail liveness because a dependency is down, or the whole fleet restarts", "Graceful shutdown: stop taking new work, finish or hand back in-flight work, close connections, then exit"]
+src = "std"
+
+[[card]]
+id = "SD-087"
+tp = ["dist-ratelimit"]
+lv = "why"
+q = "Fixed window, sliding window, token bucket, leaky bucket: how do they differ?"
+a = ["Fixed window: a count per minute; a burst across the boundary can double the rate", "Sliding window (log or weighted counter): smooths the boundary; more memory or an approximation", "Token bucket: tokens refill steadily up to a cap; allows bursts up to the cap", "Leaky bucket: drains at a constant rate; smooths output"]
+src = "notes"
+
+[[card]]
+id = "SD-088"
+tp = ["dist-ratelimit", "dc-ratelimiter"]
+lv = "apply"
+q = "Per-IP limits are in place but a botnet still overloads you, and the API runs on 20 servers. Design the limiter."
+a = ["Layer the limits: per endpoint, per user or key, per IP, plus a global cap", "Counters in a shared store (Redis) with atomic increments or a Lua script, so the limit holds across servers", "Return 429 with Retry-After", "WAF and bot detection at the edge for the botnet", "Decide fail-open or fail-closed when Redis is down, per endpoint, and say why"]
+src = "notes"
+
+[[card]]
+id = "SD-089"
+tp = ["dist-latency"]
+lv = "recall"
+q = "Why measure p99 rather than the average, and what is tail-latency amplification?"
+a = ["The average hides the slow requests users actually feel", "p99: one request in a hundred is slower than this", "A page that fans out to 100 backends hits some backend's p99 on most loads", "Fixes: timeouts, hedged requests, less fan-out, fixing the slow path"]
+src = "std"
+
+[[card]]
+id = "SD-090"
+tp = ["dist-sync"]
+lv = "why"
+q = "Two nodes each hold a copy of a large dataset. How do you sync them while sending only what changed?"
+a = ["Compare hashes: per record, or a Merkle tree over ranges so matching subtrees are skipped", "Send only the records that differ, or a change log since the last sync point", "Decide conflict resolution: last-write-wins by version or timestamp, or keep both", "Hash stable fields in a fixed order"]
+src = "std"
+
+# ---------------------------------------------------------------- APIs and security
+
+[[card]]
+id = "SD-100"
+tp = ["api-rest"]
+lv = "recall"
+q = "REST basics: resources, methods and which are idempotent, the key status codes."
+a = ["Plural nouns for resources (/orders/42/items); the method is the verb", "GET is safe and idempotent; PUT and DELETE are idempotent; POST isn't (201 Created); PATCH isn't guaranteed", "400 bad input, 401 not authenticated, 403 not allowed, 404 missing, 409 conflict, 429 too many requests, 5xx server fault"]
+src = "notes"
+
+[[card]]
+id = "SD-101"
+tp = ["api-pagination"]
+lv = "why"
+q = "Offset vs cursor pagination."
+a = ["OFFSET 10000 LIMIT 20 scans and throws away 10,000 rows: each page gets slower", "Rows inserted mid-scroll cause skips and duplicates", "Cursor: WHERE id > last_seen ORDER BY id LIMIT 20 seeks the index: constant cost and stable", "Cursor costs: no 'jump to page N'; the sort key must be unique (add id as a tie-breaker)"]
+src = "notes"
+
+[[card]]
+id = "SD-102"
+tp = ["api-graphql"]
+lv = "why"
+q = "GraphQL vs REST: what does GraphQL buy, and what does it cost?"
+a = ["Buys: the client asks for exactly the fields it needs in one round trip, against a typed schema", "Costs: one POST endpoint defeats HTTP and CDN caching", "Errors come back as HTTP 200 with an errors array, so status-code monitoring misses them", "Deeply nested queries can explode: depth limits, cost analysis, DataLoader batching against N+1"]
+src = "notes"
+
+[[card]]
+id = "SD-103"
+tp = ["api-grpc"]
+lv = "why"
+q = "When do you pick gRPC over REST?"
+a = ["Internal service-to-service calls: binary Protobuf, HTTP/2 multiplexing, streaming, generated clients", "A strict contract with evolution rules (add fields, never reuse field numbers)", "Not straight from browsers without a gRPC-Web proxy; harder to inspect by hand", "Typical split: REST or GraphQL at the edge, gRPC inside"]
+src = "notes"
+
+[[card]]
+id = "SD-104"
+tp = ["api-evolve"]
+lv = "apply"
+q = "You have to change a JSON field that thousands of mobile apps read. How do you evolve the API?"
+a = ["Additive changes are safe: new optional fields, new endpoints", "Never remove a field or change its meaning in place", "Breaking change: /v2 beside /v1, a deprecation date, and usage metrics to know when v1 can go", "Clients are tolerant readers that ignore unknown fields", "Retire old versions rather than letting them multiply"]
+src = "notes"
+
+[[card]]
+id = "SD-105"
+tp = ["api-evolve"]
+lv = "recall"
+q = "What are the backend-for-frontend pattern and the async job API pattern?"
+a = ["BFF: a thin API per client type (web, mobile, TV) that aggregates services into the payload that client needs", "Async job: return 202 Accepted with a job ID, process in the background, and the client polls /jobs/{id} or gets a webhook", "Use async for work longer than a request should wait (encoding, reports)"]
+src = "notes"
+
+[[card]]
+id = "SD-112"
+tp = ["api-http", "api-openapi"]
+lv = "recall"
+q = "What does HTTPS add over HTTP, and what is an OpenAPI spec for?"
+a = ["TLS: encryption in transit, server authentication by certificate, integrity (no tampering)", "The handshake agrees keys; TLS 1.3 needs one round trip", "TLS terminates at the load balancer or gateway, or end to end with mTLS between services", "OpenAPI: a machine-readable contract for a REST API; generates docs, clients, server stubs and contract tests"]
+src = "std"
+
+[[card]]
+id = "SD-106"
+tp = ["api-authn"]
+lv = "recall"
+q = "OAuth 2.0 vs OpenID Connect vs SSO."
+a = ["OAuth 2.0: delegated authorization; an app gets an access token to act on your resources. It doesn't prove who you are", "OpenID Connect: authentication on top of OAuth; adds an ID token (a signed JWT with identity claims)", "SSO: the experience of logging in once at an identity provider; built on OIDC or SAML"]
+trap = "Calling OAuth 2.0 an authentication protocol."
+src = "notes"
+
+[[card]]
+id = "SD-107"
+tp = ["api-authn"]
+lv = "why"
+q = "Sessions vs JWTs: what does each cost?"
+a = ["Session: a random ID in a cookie, state on the server (often Redis); instant revocation, but a lookup on every request", "JWT: signed claims any server can verify locally; no lookup, but no revocation before expiry without a denylist", "A JWT payload is only Base64url-encoded: anyone can read it, so no secrets in it", "Usual answer: a short-lived access JWT plus a revocable refresh token"]
+src = "notes"
+
+[[card]]
+id = "SD-108"
+tp = ["api-authn"]
+lv = "apply"
+q = "'We switched to JWTs because they're encrypted and let us log users out instantly.' Correct both misconceptions and fix the design."
+a = ["Signed JWTs (JWS) are encoded, not encrypted: anyone can read the claims (JWE is the encrypted form)", "A stateless JWT stays valid until it expires: logout doesn't kill it", "Keep access tokens short (5 to 15 minutes), rotate refresh tokens, revoke the refresh token on logout", "For instant revocation: a denylist of token IDs, at the cost of a lookup"]
+src = "notes"
+
+[[card]]
+id = "SD-109"
+tp = ["api-authn", "sec-web"]
+lv = "recall"
+q = "Where should access and refresh tokens live in a browser, and why?"
+a = ["Access token in memory, sent in the Authorization header", "Refresh token in an HttpOnly, Secure, SameSite cookie", "Never localStorage: any injected script (XSS) can read it", "Cookie-based auth needs CSRF protection (SameSite, an anti-CSRF token)"]
+src = "notes"
+
+[[card]]
+id = "SD-110"
+tp = ["sec-authz"]
+lv = "why"
+q = "RBAC vs ABAC vs ACLs: what each is, and where each fits."
+a = ["RBAC: users get roles, roles get permissions. Simple and fast (roles can ride in the token); role explosion when rules get fine-grained", "ABAC: policies over user, resource and environment attributes (department, classification, time). Flexible; needs a policy engine", "ACLs: a permission list on each object (document sharing). Fine-grained; hard at billions of objects without a Zanzibar-style system"]
+src = "notes"
+
+[[card]]
+id = "SD-111"
+tp = ["sec-web"]
+lv = "recall"
+q = "Name the layers that protect a public API."
+a = ["TLS everywhere", "Authentication and authorization on every request", "Rate limits per user, per IP and global", "Validation and parameterized queries against injection", "CORS allowlist for browsers; CSRF tokens with cookie auth; output escaping against XSS", "WAF at the edge; admin APIs only on the private network", "Dependency scanning for known vulnerabilities"]
+src = "notes"
+
+# ---------------------------------------------------------------- services and migration
+
+[[card]]
+id = "SD-120"
+tp = ["ms-patterns"]
+lv = "apply"
+q = "How do you move off a monolith without a big-bang rewrite?"
+a = ["Strangler fig: a routing layer in front of the monolith first", "Extract one well-bounded capability (not the riskiest) and build it beside the monolith", "Shift traffic gradually (1%, 10%, 50%, 100%) with instant rollback", "Settle data ownership: the new service owns its data; sync during the transition", "Repeat until the monolith is empty, then switch it off; stopping halfway is the trap", "The router can't be a single point of failure"]
+src = "notes"
+
+[[card]]
+id = "SD-121"
+tp = ["ms-ddd"]
+lv = "why"
+q = "Shared database or database per service?"
+a = ["Database per service: independent deploys and scaling, clear ownership; costs cross-service joins and distributed transactions", "A shared database for tightly coupled entities keeps local ACID", "One schema written by many teams becomes a distributed monolith", "Split where workloads or teams differ"]
+src = "notes"
+
+[[card]]
+id = "SD-122"
+tp = ["ms-comm"]
+lv = "why"
+q = "Synchronous REST between services vs asynchronous messaging: when each?"
+a = ["Synchronous when the caller needs the answer now (validate, read)", "Asynchronous when the work can finish later or fans out to many (notifications, projections)", "Synchronous chains multiply latency and failure: availabilities multiply", "Asynchronous brings eventual consistency, duplicates and harder tracing"]
+src = "std"
+
+[[card]]
+id = "SD-123"
+tp = ["ms-gateway"]
+lv = "why"
+q = "What belongs in an API gateway, and what doesn't?"
+a = ["Belongs: routing, authentication, rate limits, TLS, request logging, perhaps response caching", "Doesn't: business logic, or orchestration that needs domain knowledge", "Risks: a single point of failure (run several), a bottleneck team, an extra hop"]
+src = "notes"
+
+[[card]]
+id = "SD-124"
+tp = ["ms-mesh", "ms-gateway"]
+lv = "recall"
+q = "Service mesh vs API gateway."
+a = ["A gateway handles north-south traffic: clients into the system", "A mesh handles east-west traffic between services, through sidecar proxies", "A mesh gives mTLS, retries, timeouts, traffic splitting and telemetry without code changes", "Cost: a proxy per pod and more to operate"]
+src = "std"
+
+# ---------------------------------------------------------------- real time and search
+
+[[card]]
+id = "SD-130"
+tp = ["scale-realtime"]
+lv = "why"
+q = "Polling, long polling, server-sent events, WebSockets: what does each cost?"
+a = ["Polling: simple and wasteful; latency up to the interval", "Long polling: the server holds the request until data arrives; a new request per message", "SSE: one long HTTP response, server to client only", "WebSockets: one persistent two-way connection; right for chat and live updates, but servers become stateful and balancing must be connection-aware"]
+src = "notes"
+
+[[card]]
+id = "SD-131"
+tp = ["scale-realtime", "dc-chat"]
+lv = "apply"
+q = "User A on chat server 3 messages user B on chat server 7. How does the message get there, and how do you know B is online?"
+a = ["A connection registry: user to server in Redis, written on connect, refreshed by heartbeats with a TTL", "Server 3 looks B up and publishes to server 7 (Redis Pub/Sub, or a broker topic per server)", "B offline (no entry): store in an inbox and send a push notification (APNs, FCM)", "Persist the message durably before acknowledging the sender"]
+src = "notes"
+
+[[card]]
+id = "SD-132"
+tp = ["scale-realtime", "scale-lb"]
+lv = "why"
+q = "Why do WebSocket servers sit behind an L4 balancer or a WebSocket-aware L7 proxy using least connections?"
+a = ["A WebSocket stays on one server for its whole life: the balancer must pass the upgrade and keep it pinned", "Per-request round robin doesn't fit long-lived connections; least connections balances live sockets", "When a server dies, clients reconnect with jitter and re-register"]
+src = "notes"
+
+[[card]]
+id = "SD-140"
+tp = ["scale-search"]
+lv = "recall"
+q = "What is an inverted index, and why not use LIKE '%paris%'?"
+a = ["Token to list of documents, with relevance scoring: fast full-text, fuzzy and faceted search", "A LIKE with a leading wildcard can't use a B-tree index: a full table scan", "The search engine is a derived copy, never the source of truth"]
+src = "notes"
+
+# ---------------------------------------------------------------- production
+
+[[card]]
+id = "SD-150"
+tp = ["ops-observe"]
+lv = "recall"
+q = "The three pillars of observability and what each answers."
+a = ["Logs: what happened in this request (discrete events)", "Metrics: trends and alerts (rate, errors, latency percentiles, saturation)", "Traces: where the time went across services (spans under one trace ID)", "A correlation or trace ID ties the three together"]
+src = "notes"
+
+[[card]]
+id = "SD-151"
+tp = ["ops-release"]
+lv = "why"
+q = "Blue-green vs canary vs feature flags."
+a = ["Blue-green: a full second environment; switch all traffic at once; instant rollback; double the infrastructure", "Canary: a small share of traffic on the new version, watch metrics, then widen", "Feature flags: ship code dark and switch features on per user; separates deploy from release", "All of them need backward-compatible schema changes (expand and contract)"]
+src = "std"
+
+# ---------------------------------------------------------------- design cases (moments from the full cases in cases.toml)
+
+[[card]]
+id = "SD-160"
+tp = ["dc-booking"]
+lv = "apply"
+q = "How do you model hotel inventory so a booking is fast and correct?"
+a = ["Inventory per (hotel, room type, date) with total and reserved counts, not individual rooms", "Booking: an atomic conditional update for each night in one transaction; rows updated must equal the nights, else roll back", "Overbooking by policy: reserved + n <= total x 1.10", "Idempotency: a client-generated reservation_id under a UNIQUE constraint", "Shard by hotel_id so a booking stays on one shard"]
+src = "notes"
+
+[[card]]
+id = "SD-161"
+tp = ["dc-chat", "db-nosql"]
+lv = "apply"
+q = "Why write chat messages through Kafka in batches to Cassandra rather than one insert per message into PostgreSQL?"
+a = ["Hundreds of thousands of messages a second: one insert each locks up disk I/O", "Kafka absorbs the stream; workers batch (say 1,000 messages or 5 seconds) into Cassandra", "LSM writes and partitioning by conversation suit append-only history read by range", "Costs: a short delay before history is queryable; batch writes must be idempotent for redelivery"]
+src = "notes"
+
+[[card]]
+id = "SD-162"
+tp = ["dc-media", "scale-cdn"]
+lv = "recall"
+q = "A music streaming service: what's stored where, and how does a play request flow?"
+a = ["Metadata (tracks, artists, playlists) in a replicated relational database", "Audio in several bitrates in object storage", "Play: authenticate, get metadata and a pre-signed URL from the API, stream byte ranges from the CDN", "API servers never carry audio bytes"]
+src = "notes"
+
+[[card]]
+id = "SD-163"
+tp = ["dc-notify"]
+lv = "apply"
+q = "A marketing campaign of 5 million emails delays password-reset emails by an hour. Fix the notification system."
+a = ["Separate queues and worker pools by priority: transactional never waits behind bulk (a bulkhead)", "Rate-limit bulk sends per provider and per user", "Dedup key per notification so retries don't double-send", "Provider failover per channel; DLQ and alerts on queue age"]
+src = "std"
+
+[[card]]
+id = "SD-164"
+tp = ["dc-ridesharing"]
+lv = "apply"
+q = "A million drivers send their location every 4 seconds. Where does that data go, and how do you find drivers near a rider?"
+a = ["250k writes a second: keep only the latest position, in memory (Redis GEO or a sharded in-memory geo-index), not the main database", "Index by geohash or grid cells; search the rider's cell and its neighbours", "Shard by region or cell; very busy cells get finer cells", "History goes to a log or object store for analytics, off the hot path", "Claim a driver atomically when matching so two riders can't get the same one"]
+src = "std"
+
+[[card]]
+id = "SD-165"
+tp = ["dc-aggregator"]
+lv = "why"
+q = "News feed: fan-out on write vs fan-out on read, and what to do about accounts with millions of followers."
+a = ["Fan-out on write: push each new post ID into followers' precomputed feeds; reads are fast, writes are heavy", "Fan-out on read: build the feed when it's read; cheap writes, slow reads", "Hybrid: write fan-out for ordinary accounts, read-time merge for celebrities", "Skip precomputing for inactive users; store IDs and hydrate content at read time so edits and deletes show"]
+src = "std"
+
+[[card]]
+id = "SD-166"
+tp = ["ai-design", "ai-rag", "ai-eval"]
+lv = "apply"
+q = "Design a support assistant that answers from company documents and knows when to hand over to a person."
+a = ["Ingest: chunk, embed and index with metadata (source, date, permissions); re-index on change", "Retrieve: hybrid search (keyword plus vectors), rerank, a few top chunks, filtered by the user's permissions", "Answer with citations; abstain and escalate when retrieval is weak or the topic is on the always-escalate list", "Guard: PII redaction, treat retrieved text as data (prompt injection)", "Evaluate on a golden set of real questions before any prompt or model change"]
+src = "std"
+
+[[card]]
+id = "SD-167"
+tp = ["dc-fraud", "dc-warehouse"]
+lv = "why"
+q = "Two data-heavy designs: scoring transactions for fraud in real time, and a warehouse for an online retailer's reporting. What's the core shape of each?"
+a = ["Fraud: score each transaction on the request path within tens of milliseconds, from precomputed features (recent counts per card, device, merchant) kept in a fast store; rules first, a model second; decline, allow or send to review", "Fraud feedback: confirmed fraud labels flow back to retrain; a graph store helps find rings", "Warehouse: copy operational data out (CDC or batch ELT) into a columnar store, modelled as facts (orders) and dimensions (customer, product, date): a star schema", "Keep analytics off the transactional database"]
+src = "std"
