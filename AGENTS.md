@@ -20,9 +20,9 @@ The person you are working for may not be technical. Explain changes in plain wo
 | Study material | `study/` | General knowledge shipped with the repo: the interview topic taxonomy, the system design bank and study page, lesson decks, low-level design cases and round mocks. Never personal; progress and ratings go to `06-interview-prep/`. |
 | Examples | `templates/*.example.*` | Fictional starting files for the personal stores (tracks, evidence inventory, tech bridges, approach graph, interview questions, design review ledger). |
 | Resume templates | `templates/resume/<name>/` | A LaTeX class, a fictional sample `resume.tex`, and `template.json` (engine, page goal, runs, source file). |
-| The person's data | `00-inbox/` to `08-search/`, `decision-log.md` | Personal and git-ignored; each folder's README says what lives there and what writes it. |
+| The person's data | `00-inbox/` to `09-dashboard/`, `decision-log.md` | Personal and git-ignored; each folder's README says what lives there and what writes it. |
 
-**Using an agent other than Claude Code:** the commands are ordinary Markdown. To run `/apply`, read `.claude/skills/apply/SKILL.md` and follow it step by step, using only what its `allowed-tools` line lists. Where it says to start a worker agent, run that agent's instructions yourself (or start a sub-agent if your tool has them). `CLAUDE.md`'s rules apply to you as well.
+**Using Gemini CLI, Antigravity, Codex, Cursor, or another agent:** see [`GEMINI.md`](GEMINI.md) for the Gemini/Antigravity peer guide and `.agents/skills/` for portable skills. Commands are ordinary Markdown: to run `/apply`, read `.claude/skills/apply/SKILL.md` and follow it step by step, using only what its `allowed-tools` line lists. `CLAUDE.md`'s Lane 1 rules apply by default; opt-in positioning lanes (`positioning-lab`, `sandbox-architect`) are governed by [`framework/three-lanes.md`](framework/three-lanes.md) and are strictly isolated from confirmed facts and certified Workday forms.
 
 ## Rules a change must never break
 
@@ -50,7 +50,8 @@ These are why the system can be trusted. If someone asks for a change that would
    python -m unittest discover -s tests -t .          # Python tools
    cd .agents/skills/<portal>/cli && bun run test     # a job-board CLI you touched
    python tools/sysdesign.py check                    # study/system-design, if you touched it
-   python tools/lesson_deck.py check                  # study/lessons, if you touched it (needs Node.js)
+   python tools/lesson_deck.py check                  # study/lessons (pure Python, zero Node.js)
+   python tools/atlas.py --check                      # 100% tool & skill wiring in framework/atlas-map.toml
    python tools/privacy_check.py                      # no personal data in tracked files
    ```
    For a new tool, add tests on fictional data. For a command, walk through it once on sample data and say what you saw.

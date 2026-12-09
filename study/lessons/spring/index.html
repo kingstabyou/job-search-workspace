@@ -1,0 +1,985 @@
+<title>Spring and JPA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a pocket course held in one hand. One lesson step per screen, Next in thumb reach, every term tappable, tabs along the bottom edge. */
+:root{
+  --paper:#F2F4F7; --surface:#FFFFFF; --ink:#131B24; --muted:#586473; --line:#D6DCE4;
+  --accent:#2350B5; --accent-ink:#FFFFFF; --accent-soft:#E2E9F8;
+  --good:#2C7A4D; --good-soft:#DFF0E6; --warn:#9C640F; --warn-soft:#F6EAD3; --bad:#AE3E2A; --bad-soft:#F6DFD9;
+  --unseen:#DDE2E8; --code-bg:#E9EDF2; --shadow:rgba(19,27,36,.16);
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1318; --surface:#161D25; --ink:#E3E8EE; --muted:#97A3B0; --line:#29323D;
+    --accent:#88A7FF; --accent-ink:#0E1318; --accent-soft:#1D2944;
+    --good:#63C18B; --good-soft:#17301F; --warn:#E3AB52; --warn-soft:#33270F; --bad:#EE826A; --bad-soft:#3B1E18;
+    --unseen:#2A333E; --code-bg:#222B35; --shadow:rgba(0,0,0,.5); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1318; --surface:#161D25; --ink:#E3E8EE; --muted:#97A3B0; --line:#29323D;
+  --accent:#88A7FF; --accent-ink:#0E1318; --accent-soft:#1D2944;
+  --good:#63C18B; --good-soft:#17301F; --warn:#E3AB52; --warn-soft:#33270F; --bad:#EE826A; --bad-soft:#3B1E18;
+  --unseen:#2A333E; --code-bg:#222B35; --shadow:rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:40rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.9rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.4rem;font-weight:600}
+h3{font-size:1.12rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:.05em .3em;border-radius:3px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+.top{padding-block:18px 4px}
+.top .wrap{display:flex;flex-direction:column;gap:4px}
+.save{font-size:.82rem;color:var(--muted)}
+.save b{color:var(--ink);font-weight:600}
+main.wrap{padding-block:12px 120px}
+.view{display:flex;flex-direction:column;gap:20px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px}
+.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;text-decoration:none;cursor:pointer}
+.btn.quiet{background:transparent;color:var(--accent)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:.92rem}
+.btn[disabled]{opacity:.45;cursor:default}
+.linkbtn{background:none;border:0;padding:6px 2px;color:var(--accent);cursor:pointer;font-size:.92rem;text-decoration:underline;text-underline-offset:3px}
+details.more{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.more summary{cursor:pointer;padding:14px 16px;font-weight:600;min-height:48px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details.more[open] summary::after{content:"−"}
+details.more .in{padding:0 16px 16px}
+
+/* lesson list */
+.lessons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.lessons li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.lessons .num{font-family:var(--display);font-size:1.5rem;font-weight:700;color:var(--accent);line-height:1.1}
+.lessons .body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lessons .sum{font-size:.93rem;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.meta{font-family:var(--mono);font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pill{font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:var(--unseen);color:var(--muted);white-space:nowrap}
+.pill.knew,.pill.clear{background:var(--good-soft);color:var(--good)}
+.pill.shaky,.pill.partly{background:var(--warn-soft);color:var(--warn)}
+.pill.miss,.pill.lost{background:var(--bad-soft);color:var(--bad)}
+.pill.reading{background:var(--accent-soft);color:var(--accent)}
+
+/* reader */
+.reader{display:flex;flex-direction:column;gap:16px}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots span{width:18px;height:5px;border-radius:3px;background:var(--unseen)}
+.dots span.on{background:var(--accent)}
+.page{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.page p,.page li{max-width:64ch}
+pre.code{background:var(--code-bg);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:.82rem;line-height:1.45;margin:0}
+pre.code code{background:none;padding:0;font-size:1em;overflow-wrap:normal;white-space:pre}
+.page .ex{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:.95rem}
+.words{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:12px}
+.wordrow{display:flex;flex-wrap:wrap;gap:6px}
+.word{min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:.88rem;cursor:pointer}
+.nav2{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.nav2 .btn{min-height:52px}
+.rate3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.term{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;display:inline}
+
+/* cards */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:.9rem;display:inline-flex;align-items:center;gap:6px}
+.chip .c{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip[aria-pressed="true"] .c{color:var(--paper);opacity:.75}
+.deckbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pos{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;min-height:15rem;display:flex;flex-direction:column;gap:14px;cursor:pointer}
+.card .cmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cq{font-family:var(--display);font-size:1.3rem;font-weight:600;line-height:1.28;text-wrap:pretty}
+.ca{border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.hint{margin-top:auto;font-size:.86rem;color:var(--muted)}
+.actions{display:grid;gap:8px}
+.r{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.r.miss,.r.lost{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.r.shaky,.r.partly{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.r.knew,.r.clear{border-color:var(--good);color:var(--good);background:var(--good-soft)}
+.r.show{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.under{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.done .score{display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.done .score span{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted)}
+.done .score b{font-family:var(--display);font-size:1.8rem;line-height:1;color:var(--ink)}
+
+/* words */
+.search{width:100%;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--surface);color:var(--ink);font:inherit}
+.gl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.gl li{padding:12px 2px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.gl b{font-weight:600}
+
+/* definition sheet */
+.sheet{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:30;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.sheet .sin{max-width:40rem;margin:0 auto;background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;box-shadow:0 8px 28px var(--shadow);display:flex;flex-direction:column;gap:6px}
+.sheet .shead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sheet .shead b{font-family:var(--display);font-size:1.12rem}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav.tabs .in{max-width:40rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav.tabs button{background:none;border:0;min-height:56px;cursor:pointer;font-weight:600;color:var(--muted);border-top:3px solid transparent}
+nav.tabs button[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
+@media (prefers-reduced-motion: no-preference){
+  .page,.ca{animation:rise .18s ease-out}
+  @keyframes rise{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+</style>
+
+<header class="top"><div class="wrap">
+  <span class="eyebrow">Spring, Spring Boot 3 and JPA · interview depth</span>
+  <h1>Spring and JPA</h1>
+  <p class="save" id="save">Connecting to your study history…</p>
+</div></header>
+
+<main class="wrap">
+  <section class="view" id="v-learn" aria-label="Lessons"></section>
+  <section class="view" id="v-cards" aria-label="Cards" hidden>
+    <p class="muted">Practise one lesson's cards after reading it. Tap an underlined word to see what it means.</p>
+    <div class="chips" id="chips" role="group" aria-label="Decks"></div>
+    <div id="deck"></div>
+  </section>
+  <section class="view" id="v-words" aria-label="Words" hidden>
+    <div class="stack">
+      <h2>Words</h2>
+      <p class="muted">Every term the lessons use, in plain words.</p>
+      <label class="eyebrow" for="wq">Search</label>
+      <input class="search" id="wq" type="search" placeholder="@Transactional, N+1, bean scope…" autocomplete="off">
+    </div>
+    <ul class="gl" id="gl"></ul>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden><div class="sin" role="dialog" aria-labelledby="sh-t">
+  <div class="shead"><b id="sh-t"></b><button type="button" class="linkbtn" id="sh-x">Close</button></div>
+  <p id="sh-d"></p>
+  <p class="meta" id="sh-l"></p>
+</div></div>
+
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <button type="button" id="t-learn" data-tab="learn">Learn</button>
+  <button type="button" id="t-cards" data-tab="cards">Cards</button>
+  <button type="button" id="t-words" data-tab="words">Words</button>
+</div></nav>
+
+<script>
+/* Spring, Spring Boot and JPA from the ground up, through Boot 3 and 4. Running example: a payments service in which
+   Sara sends 500 dirhams to a friend. Written 2026-11-12 for the ADCB live technical round (backlog B-06).
+   General knowledge only: nothing here is a claim about anyone's work. */
+const DECK = {
+  key: "spring",
+  title: "Spring and JPA",
+  eyebrow: "Spring, Spring Boot 3 and JPA · interview depth",
+  h1: "Spring and JPA",
+  search: "@Transactional, N+1, bean scope…",
+  intro: [
+    "<b>Read the eight lessons in order.</b> One example runs through all of them: a payments service where Sara sends 500 dirhams to a friend. About 10 minutes each.",
+    "<b>After each lesson, practise its cards.</b> Say the answer aloud, as you would on a video call, before you flip.",
+    "<b>Short of time?</b> Lessons 4 (transactions) and 5 (JPA) decide most Spring rounds. Then 7 (Spring between services)."
+  ],
+  more: [
+    {h: "How Spring is asked", items: [
+      "<b>Warm-up (5 to 10 min):</b> what a bean is, constructor injection, stereotypes, scopes, Spring vs Spring Boot, auto-configuration.",
+      "<b>The mechanism:</b> 'Why didn't this @Transactional roll back?', 'Where do these extra SQL queries come from?' The interviewer wants the proxy, the persistence context, the pool. Name the mechanism, then the fix.",
+      "<b>Scenario:</b> 'Two requests debit the same account at once', 'the rail times out after we sent the payment'. Say the failure, the fix, and what the fix costs.",
+      "<b>Read this code:</b> a short service with a bug: self-invocation, a lazy collection outside the transaction, an HTTP call inside a transaction."
+    ]},
+    {h: "Answering honestly about versions and modules", items: [
+      "Say what you've used, as your record shows it, then what you've studied: 'In production I worked with Spring and Spring Boot on Java 8 and 11, with Hibernate. I've studied Boot 3 and the newer modules, and built a small practice service with them.'",
+      "Never let a practice project sound like production work. 'I built a practice service this week to try the outbox' is a strong answer on its own."
+    ]}
+  ],
+  desk: {h: "At a desk", p: "Ask your AI assistant: <b>'quiz me on Spring'</b> or <b>'quiz me on transactions'</b> for fresh questions with follow-ups, or <b>'run a technical mock'</b> for a timed round."}
+};
+
+const MODS = [
+  {id:"di", name:"Beans and dependency injection", short:"Beans", min:10, sum:"The container, beans, constructor injection, two candidates for one slot, scopes, circular dependencies."},
+  {id:"boot", name:"What Spring Boot adds", short:"Spring Boot", min:10, sum:"Starters, auto-configuration, configuration and profiles, Actuator health, graceful shutdown, Boot 3 and 4."},
+  {id:"web", name:"REST endpoints in Spring", short:"REST", min:10, sum:"Controllers, request binding, validation, status codes, one place for errors, filters, the idempotency key."},
+  {id:"tx", name:"@Transactional, properly", short:"Transactions", min:12, sum:"The proxy, self-invocation, rollback rules, propagation, isolation, and never holding a transaction across a network call."},
+  {id:"jpa", name:"JPA and Hibernate", short:"JPA", min:12, sum:"Entities, the persistence context, lazy loading, N+1 and its fixes, optimistic and pessimistic locking, Spring Data."},
+  {id:"sec", name:"Spring Security for an API", short:"Security", min:9, sum:"The filter chain, authentication vs authorization, JWT, method security, checking ownership, filters that run twice."},
+  {id:"ms", name:"Spring between services", short:"Between services", min:12, sum:"HTTP clients with timeouts, Resilience4j, Spring Kafka, idempotent consumers, the outbox, Spring Cloud names."},
+  {id:"test", name:"Testing a Spring service", short:"Testing", min:8, sum:"Test slices, MockMvc, a real database with Testcontainers, and testing the concurrency bug."}
+];
+
+const LESSONS = {
+di: [
+ {h:"Who creates the objects?", b:[
+  "Sara taps Send. The request reaches a <code>PaymentController</code>, which needs a <code>PaymentService</code>, which needs an <code>AccountRepository</code> and a client for the payment rail.",
+  "You could write <code>new PaymentService(new AccountRepository(...))</code> yourself, everywhere. Spring does it for you instead. At start-up it builds one object of each class it manages, and hands each object the others it needs.",
+  "The part of Spring that does this is the <b>container</b> (also called the application context). Each object it manages is a <b>bean</b>. Handing a bean the beans it needs is <b>dependency injection</b>.",
+  {ex:"Why interviewers care: injected objects can be swapped. A test hands <code>PaymentService</code> a fake rail client; production hands it the real one. The service's code doesn't change."}], w:["container","bean","di"]},
+ {h:"How a class becomes a bean", b:[
+  "Two ways. Mark the class, and Spring finds it while scanning your packages:",
+  {code:"@Service\npublic class PaymentService { ... }"},
+  "Or write a method in a <code>@Configuration</code> class that builds the object. Use this for classes you can't annotate, like a library's client:",
+  {code:"@Configuration\nclass RailConfig {\n  @Bean\n  RailClient railClient() { return new RailClient(\"https://rail.example\"); }\n}"},
+  "<code>@Component</code> is the general mark. <code>@Service</code>, <code>@Repository</code> and <code>@Controller</code> are the same thing with a name that says the class's job. One real difference: <code>@Repository</code> also translates database exceptions into Spring's own <code>DataAccessException</code> family.",
+  {ex:"A <code>@Bean</code> method with no name given makes a bean named after the method: <code>railClient</code>."}], w:["stereotype","configuration"]},
+ {h:"Constructor injection", b:[
+  "The service asks for what it needs in its constructor. With one constructor, Spring uses it without any annotation.",
+  {code:"@Service\npublic class PaymentService {\n  private final AccountRepository accounts;\n  private final RailClient rail;\n\n  public PaymentService(AccountRepository accounts, RailClient rail) {\n    this.accounts = accounts;\n    this.rail = rail;\n  }\n}"},
+  "Why this beats <code>@Autowired</code> on a field: the fields can be <code>final</code>, the object can't exist half-built, a test can call <code>new PaymentService(fakeRepo, fakeRail)</code> without Spring, and a constructor with eight parameters shows you the class does too much.",
+  {ex:"The stock question is 'field vs constructor injection'. Answer: constructor, and give those four reasons. Setter injection is only for optional dependencies."}], w:["ctor-inj"]},
+ {h:"Two beans fit one slot", b:[
+  "The bank has two rails: an instant one and a high-value one. Both implement <code>RailClient</code>. <code>PaymentService</code> asks for 'a RailClient' and start-up fails: Spring found two candidates and won't guess.",
+  "Three fixes, each for a different case:",
+  {ul:["<code>@Primary</code> on one of them: the default when nobody says otherwise.","<code>@Qualifier(\"instantRail\")</code> where it's injected: this caller wants that one.","Ask for <code>List&lt;RailClient&gt;</code> or <code>Map&lt;String, RailClient&gt;</code>: you get all of them, and the code picks per payment. This suits routing by amount or currency."]},
+  {ex:"In an interview, the third answer is the senior one for the payments case: the choice depends on the payment, not on configuration."}], w:["primary","qualifier"]},
+ {h:"One copy, shared by every request", b:[
+  "By default Spring makes <b>one</b> <code>PaymentService</code> and every request uses it, on many threads at once. That default is the <b>singleton</b> scope.",
+  "So a field that holds data for one request is a bug:",
+  {code:"@Service\npublic class PaymentService {\n  private BigDecimal currentAmount;   // shared by every thread: Sara's 500 can become someone else's 9,000\n}"},
+  "Keep per-request data in local variables and method parameters. Fields should hold only other beans and fixed settings.",
+  "Other scopes exist: <code>prototype</code> (a new object each time one is asked for), and <code>request</code> or <code>session</code> in web apps. A prototype bean injected into a singleton is created once, when the singleton is built, which surprises people.",
+  {ex:"Asked as: 'Is a Spring bean thread-safe?' Answer: the container doesn't make it so. A singleton is safe only if it keeps no changing state in its fields."}], w:["scope","singleton","prototype"]},
+ {h:"Circular dependencies", b:[
+  "<code>PaymentService</code> needs <code>FraudService</code>, and <code>FraudService</code> needs <code>PaymentService</code>. With constructor injection Spring can't build either first. Since Spring Boot 2.6 this fails at start-up by default.",
+  "<code>@Lazy</code> or turning circular references back on hides the problem. The real fix is the design: the two classes share something that belongs in a third class. Pull it out, or have one side publish an event the other listens to.",
+  {ex:"Senior framing: 'A cycle tells me the responsibilities are tangled. I'd split out the shared part rather than make Spring tolerate it.'"},
+  "How Spring is asked here: stereotypes, constructor injection, two candidates, scopes and thread safety. The trap is saying a singleton is thread-safe because Spring manages it."], w:["cycle"]}
+],
+boot: [
+ {h:"Spring vs Spring Boot", b:[
+  "Spring is the framework: the container, transactions, web, data access. On its own you choose and wire every piece: the web server, the connection pool, JSON, logging.",
+  "Spring Boot is Spring with the choices already made. It does three things:",
+  {ul:["<b>Starters</b>: one dependency such as <code>spring-boot-starter-web</code> brings a tested set of libraries that work together.","<b>Auto-configuration</b>: it looks at what's on the classpath and creates sensible beans for you.","<b>A runnable jar</b> with the web server inside, so <code>java -jar payments.jar</code> starts the service."]},
+  {ex:"Asked as 'Spring vs Spring Boot?'. Answer: Boot is opinionated set-up on top of Spring, not a different framework. The container and your beans work the same way."}], w:["starter","autoconfig"]},
+ {h:"How auto-configuration decides", b:[
+  "You add the PostgreSQL driver and <code>spring-boot-starter-data-jpa</code>, set a URL, and a <code>DataSource</code> with a connection pool appears. You didn't write it.",
+  "Inside Boot are configuration classes guarded by conditions:",
+  {ul:["<code>@ConditionalOnClass</code>: only if a library is on the classpath.","<code>@ConditionalOnProperty</code>: only if a setting is on.","<code>@ConditionalOnMissingBean</code>: only if you haven't defined your own."]},
+  "The last one is the important idea: <b>your bean wins</b>. Define your own <code>DataSource</code> and Boot's steps aside.",
+  {ex:"To see what was and wasn't configured, and why, start with <code>--debug</code> to print the conditions report, or open Actuator's <code>/actuator/conditions</code>."}], w:["conditional"]},
+ {h:"Configuration and profiles", b:[
+  "Settings live in <code>application.yml</code>. Settings for one environment go in <code>application-uat.yml</code> and apply when that <b>profile</b> is on: <code>spring.profiles.active=uat</code>, or the environment variable <code>SPRING_PROFILES_ACTIVE</code>.",
+  "Read a group of settings into a typed object, not scattered <code>@Value</code> strings:",
+  {code:"@ConfigurationProperties(prefix = \"rail.instant\")\npublic record InstantRailProps(String url, Duration timeout, int maxConcurrent) {}"},
+  "Order matters: command-line arguments beat environment variables, which beat the files. That's how one jar runs everywhere with different settings.",
+  {ex:"Secrets never sit in the yml in a repository. They come from the environment, a vault, or a Kubernetes Secret at run time."}], w:["profile","configprops"]},
+ {h:"Actuator: is the service healthy?", b:[
+  "<code>spring-boot-starter-actuator</code> adds endpoints such as <code>/actuator/health</code> and <code>/actuator/metrics</code>.",
+  "Kubernetes and OpenShift ask two different questions, and Boot answers each separately:",
+  {ul:["<b>Liveness</b> (<code>/actuator/health/liveness</code>): is the process stuck? If it fails, the platform <i>restarts</i> the pod.","<b>Readiness</b> (<code>/actuator/health/readiness</code>): can it take traffic now? If it fails, the pod is <i>taken out of the load balancer</i> but left running."]},
+  "So the database check belongs in readiness, never in liveness. If the database is slow and liveness checks it, every pod restarts at once, empties its caches and hits the database harder.",
+  {ex:"Boot turns these probe groups on by itself when it detects Kubernetes; elsewhere set <code>management.endpoint.health.probes.enabled=true</code>."}], w:["actuator","liveness","readiness"]},
+ {h:"Shutting down without dropping payments", b:[
+  "A new version is rolled out. The platform tells the old pod to stop. If it stops at once, Sara's request in flight gets an error, and a half-finished payment may need cleaning up.",
+  "Graceful shutdown: the server stops accepting new requests and lets the current ones finish, up to a time limit.",
+  {code:"server.shutdown: graceful                       # the default since Boot 3.4\nspring.lifecycle.timeout-per-shutdown-phase: 30s"},
+  "Two more pieces in Kubernetes: a short <code>preStop</code> sleep, so the load balancer stops sending traffic before the app starts closing, and a <code>terminationGracePeriodSeconds</code> longer than the app's own limit. Message consumers should stop taking new messages and finish the current one.",
+  {ex:"Asked as 'how do you deploy without dropping requests?' Name all three: drain the load balancer, graceful shutdown, stop consumers cleanly."}], w:["graceful"]},
+ {h:"Boot 3 and 4: what changed", b:[
+  "<b>Boot 3</b> (late 2022) needs Java 17 or later, and moved from <code>javax.*</code> to <code>jakarta.*</code> package names, so <code>javax.persistence.Entity</code> became <code>jakarta.persistence.Entity</code>. That rename is most of the work in an upgrade from Boot 2.",
+  "Later 3.x releases added: tracing through Micrometer (replacing Spring Cloud Sleuth), the <code>RestClient</code> HTTP client, and virtual threads with one setting, <code>spring.threads.virtual.enabled=true</code> (on Java 21).",
+  "<b>Boot 4</b> (November 2025) is built on Spring Framework 7, still with a Java 17 minimum, and splits auto-configuration into smaller modules.",
+  {ex:"Honest framing if your production work was older: 'In production I used Spring Boot on Java 8 and 11. I've studied Boot 3: the Jakarta rename, Micrometer tracing, virtual threads.'"},
+  "How Boot is asked: Spring vs Boot, how auto-configuration backs off, profiles, liveness vs readiness. The trap is putting the database in the liveness check."], w:["jakarta","virtual"]}
+],
+web: [
+ {h:"A controller for payments", b:[
+  "The phone app sends Sara's payment as JSON. A controller turns the HTTP request into a Java call and the result back into JSON.",
+  {code:"@RestController\n@RequestMapping(\"/v1/payments\")\nclass PaymentController {\n  private final PaymentService payments;\n  PaymentController(PaymentService payments) { this.payments = payments; }\n\n  @PostMapping\n  ResponseEntity<PaymentResponse> create(@Valid @RequestBody PaymentRequest req,\n                                         @RequestHeader(\"Idempotency-Key\") String key) {\n    PaymentResponse res = payments.create(req, key);\n    return ResponseEntity.status(HttpStatus.CREATED).body(res);\n  }\n\n  @GetMapping(\"/{id}\")\n  PaymentResponse get(@PathVariable UUID id) { return payments.get(id); }\n}"},
+  "<code>@RestController</code> means every method's return value is written as the response body, as JSON, by Jackson."], w:["restcontroller","jackson"]},
+ {h:"Where the input comes from", b:[
+  "Each annotation says which part of the request fills a parameter:",
+  {ul:["<code>@PathVariable</code>: a piece of the path, the <code>id</code> in <code>/v1/payments/{id}</code>.","<code>@RequestParam</code>: a query parameter, <code>?status=SETTLED</code>.","<code>@RequestBody</code>: the JSON body, turned into an object.","<code>@RequestHeader</code>: a header, such as the idempotency key."]},
+  "Use a <code>record</code> for the request and response, not the database entity. The entity is your table; the request is your public contract. Keeping them apart means a new column doesn't change the API, and a client can't set fields it shouldn't, like <code>status</code>.",
+  {ex:"Money in JSON: send the amount as a string, <code>\"500.00\"</code>, and read it into a <code>BigDecimal</code>. A double can't hold 0.1 exactly."}], w:["dto"]},
+ {h:"Validate at the door", b:[
+  "Reject bad input before it reaches the service. Bean Validation annotations go on the request record, and <code>@Valid</code> on the parameter switches them on:",
+  {code:"record PaymentRequest(\n  @NotBlank String fromAccount,\n  @NotBlank String toAccount,\n  @NotNull @Positive @Digits(integer = 15, fraction = 2) BigDecimal amount,\n  @NotBlank @Size(min = 3, max = 3) String currency) {}"},
+  "A failed check throws <code>MethodArgumentNotValidException</code>, which becomes a 400.",
+  "This catches the <i>shape</i> of the input. Business rules (is the account frozen, is there enough money, is the amount under the daily limit) belong in the service, because they need data.",
+  {ex:"Asked as 'where do you validate?' Answer: shape at the edge with Bean Validation, business rules in the service, and constraints in the database as the last line."}], w:["beanvalidation"]},
+ {h:"Status codes that mean something", b:[
+  "Pick the code that tells the caller what to do next:",
+  {ul:["<b>201 Created</b>: the payment exists now. <b>202 Accepted</b>: received, still being processed; check back.","<b>400</b>: the request is malformed. Don't retry it as is.","<b>401</b>: not logged in. <b>403</b>: logged in, but not allowed.","<b>404</b>: no such payment, or not yours to see.","<b>409 Conflict</b>: clashes with the current state, such as an idempotency key reused with a different body.","<b>422</b>: well formed but refused by a rule, such as insufficient funds.","<b>503</b>: overloaded or a dependency is down; try later."]},
+  {ex:"For a payment that goes to an outside rail, 202 with a status the client can poll is often more honest than 201: the money hasn't moved yet."}], w:[]},
+ {h:"One place for errors", b:[
+  "Without it, each controller catches exceptions its own way, and some return a stack trace to the client. Put the mapping in one class:",
+  {code:"@RestControllerAdvice\nclass ApiErrors {\n  @ExceptionHandler(InsufficientFundsException.class)\n  ProblemDetail funds(InsufficientFundsException e) {\n    ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, \"Insufficient funds\");\n    p.setProperty(\"code\", \"FUNDS\");\n    return p;\n  }\n}"},
+  "<code>ProblemDetail</code> (Spring 6) is the standard error body from RFC 9457: type, title, status, detail. Clients get the same shape for every error.",
+  {ex:"Never put a stack trace, SQL or an account number in an error body. Log the detail with a correlation ID; return the ID to the client."}], w:["advice","problemdetail"]},
+ {h:"Filters, interceptors and the idempotency key", b:[
+  "Sara's phone loses signal after tapping Send, and the app retries. Without care, she pays twice.",
+  "The app sends the same <code>Idempotency-Key</code> header on the retry. The service stores each key with a hash of the request body and the response, under a <b>unique constraint</b>. A second request with the same key and the same body gets the stored response; the same key with a different body gets 409.",
+  "Where does the check live? A servlet <b>filter</b> runs before Spring's web layer and sees every request. A <code>HandlerInterceptor</code> runs inside it and knows which controller method is next. Either works for reading the key; the store-and-compare must be in the same database transaction as the payment.",
+  {ex:"How REST is asked: binding annotations, validation, status codes, error handling. The payments twist is idempotency. The trap: a key kept only in memory or in a cache, which is lost on restart."}], w:["filter","interceptor","idemkey"]}
+],
+tx: [
+ {h:"What a transaction gives you", b:[
+  "Sending 500 dirhams is two writes: take 500 from Sara's account, add 500 to her friend's. If the second fails after the first, money has vanished.",
+  "A database <b>transaction</b> groups writes so that either all happen or none do. It ends with <b>commit</b> (keep everything) or <b>rollback</b> (undo everything).",
+  "In Spring you mark the method and Spring begins and ends the transaction around it:",
+  {code:"@Transactional\npublic void transfer(String from, String to, BigDecimal amount) {\n  accounts.debit(from, amount);\n  accounts.credit(to, amount);\n}   // returns normally: commit. Throws a RuntimeException: rollback."},
+  {ex:"Plain JDBC needs <code>setAutoCommit(false)</code>, <code>commit()</code>, <code>rollback()</code> and a <code>finally</code> on every method. <code>@Transactional</code> is that code, written once."}], w:["transaction","commit"]},
+ {h:"The proxy: how it really works", b:[
+  "Spring doesn't change your class. At start-up it wraps the bean in a <b>proxy</b>: an object that looks like <code>PaymentService</code>, and that other beans receive instead.",
+  "A call from the controller goes into the proxy first. The proxy opens the transaction, calls your real method, then commits or rolls back.",
+  {code:"controller  ->  [proxy: begin]  ->  your transfer()  ->  [proxy: commit or rollback]"},
+  "Everything else in this lesson follows from this one picture. Anything that doesn't pass through the proxy gets no transaction.",
+  {ex:"The same proxy trick powers <code>@Cacheable</code>, <code>@Async</code> and <code>@PreAuthorize</code>, so they share the same traps."}], w:["proxy","aop"]},
+ {h:"When it silently does nothing", b:[
+  {code:"@Service\npublic class PaymentService {\n  public void pay(PaymentRequest r) {\n    validate(r);\n    this.saveAndDebit(r);         // a call inside the same object\n  }\n\n  @Transactional\n  public void saveAndDebit(PaymentRequest r) { ... }\n}"},
+  "The controller calls <code>pay()</code>, which has no annotation, so the proxy starts nothing. <code>pay()</code> then calls <code>saveAndDebit()</code> on <code>this</code>: the real object, not the proxy. No transaction. If the debit fails halfway, nothing is rolled back.",
+  "This is <b>self-invocation</b>. Fixes: put <code>@Transactional</code> on the method that's called from outside, or move <code>saveAndDebit</code> into another bean, which you then call through its proxy.",
+  {ex:"The other silent case: <code>@Transactional</code> on a <b>private</b> method. The proxy can't intercept it, so it's ignored."}], w:["selfinvoke"]},
+ {h:"What triggers a rollback", b:[
+  "By default Spring rolls back on an <b>unchecked</b> exception (<code>RuntimeException</code> and its subclasses) or an <code>Error</code>. On a <b>checked</b> exception it <i>commits</i> whatever was written before the throw.",
+  {code:"@Transactional\npublic void pay(...) throws RailException {   // RailException extends Exception (checked)\n  accounts.debit(from, amount);\n  rail.send(...);   // throws RailException: the debit is COMMITTED\n}"},
+  "Fix: <code>@Transactional(rollbackFor = Exception.class)</code>, or make your business exceptions unchecked.",
+  "A second trap: catching the exception inside the method and not rethrowing it. The proxy never sees it, so it commits.",
+  {ex:"Asked as 'which exceptions roll back?' Say unchecked by default, checked commit, and how to change it."}], w:["rollbackfor"]},
+ {h:"Never wait on the network inside a transaction", b:[
+  "A tempting design: in one <code>@Transactional</code> method, debit Sara, call the instant-payment rail, save the result.",
+  "While that method runs, it holds a database <b>connection</b> from the pool, and the account row stays locked. If the rail takes 5 seconds, so does the lock, and so does the connection. Fifty slow calls and the pool's ten connections are gone; every other request in the service waits, including ones that have nothing to do with the rail.",
+  "Split it into short transactions around the call:",
+  {ul:["Transaction 1: check the balance, reserve the 500 (a hold), save the payment as RESERVED. Commit.","No transaction: call the rail.","Transaction 2: save the outcome: SETTLED, FAILED, or UNKNOWN if it timed out."]},
+  {ex:"And a database rollback can't un-send a message to a rail. Anything outside the database needs its own undo step, a compensation. That's lesson 7."}], w:["pool"]},
+ {h:"Propagation: a transaction inside a transaction", b:[
+  "<code>pay()</code> is transactional and calls <code>audit.record()</code>, also transactional. What happens is set by <b>propagation</b>:",
+  {ul:["<code>REQUIRED</code> (the default): join the transaction that's already open. One commit for both.","<code>REQUIRES_NEW</code>: pause the outer one and open a separate transaction, which commits on its own. Used so an audit row survives even if the payment rolls back."]},
+  "The cost: <code>REQUIRES_NEW</code> needs a <b>second connection</b> while the first is still held. Under load, if every thread holds one connection and waits for a second, and the pool is empty, they all wait forever: the pool deadlocks.",
+  {ex:"Use <code>REQUIRES_NEW</code> rarely, and size the pool for it. Often an outbox row or an event written after commit does the job better."}], w:["propagation","requiresnew"]},
+ {h:"Isolation levels, read-only and the pool", b:[
+  "<code>@Transactional(isolation = ...)</code> chooses how much a transaction sees of others' uncommitted or newly committed work. The default is the database's own: <b>read committed</b> on Oracle and PostgreSQL.",
+  "Read committed stops dirty reads but still allows a <b>lost update</b>: two transactions both read Sara's balance of 600, both subtract 500, both write 100. The fixes are locking, in lesson 5, or a conditional update.",
+  "<code>readOnly = true</code> on query methods tells Hibernate not to check loaded objects for changes, which saves work, and can route reads to a replica.",
+  "The connection pool (HikariCP in Boot, 10 connections by default) is a hard limit. More connections isn't more speed: the database has a fixed number of cores.",
+  {ex:"How it's asked: self-invocation, rollback rules, REQUIRES_NEW, HTTP inside a transaction. The senior line: 'Keep transactions short and local; anything across a network gets its own state and a compensation.'"}], w:["isolation","lostupdate","readonly","hikari"]}
+],
+jpa: [
+ {h:"An entity is a row with behaviour", b:[
+  "JPA is the standard for mapping Java objects to tables; Hibernate is the implementation Spring Boot uses. A class marked <code>@Entity</code> maps to a table:",
+  {code:"@Entity\n@Table(name = \"accounts\")\npublic class Account {\n  @Id private String id;\n  private BigDecimal balance;\n  private String status;\n  @Version private long version;\n\n  public void debit(BigDecimal amount) {\n    if (balance.compareTo(amount) < 0) throw new InsufficientFundsException();\n    balance = balance.subtract(amount);\n  }\n}"},
+  "Note <code>compareTo</code>, not <code>equals</code>, for <code>BigDecimal</code>: <code>500.0</code> and <code>500.00</code> are not <code>equals</code>, because the scale differs.",
+  {ex:"Spring Data writes the repository for you: <code>interface AccountRepository extends JpaRepository&lt;Account, String&gt; {}</code> gives save, findById, delete and paging."}], w:["jpa","hibernate","entity","repository"]},
+ {h:"The persistence context: why save() is often missing", b:[
+  "Inside a transaction, Hibernate keeps every entity it loaded in the <b>persistence context</b>, a per-transaction memory of 'what I loaded and what it looked like'.",
+  {code:"@Transactional\npublic void pay(String from, BigDecimal amount) {\n  Account a = accounts.findById(from).orElseThrow();\n  a.debit(amount);      // no save() call\n}"},
+  "At commit, Hibernate compares each loaded entity with its original state, finds the changed balance and writes the <code>UPDATE</code> itself. That's <b>dirty checking</b>. Loading the same id twice in one transaction returns the same object, without a second query.",
+  {ex:"So outside a transaction, changing an entity does nothing to the database. And a big read loop in one transaction holds every entity in memory: use paging or read-only queries."}], w:["pctx","dirty"]},
+ {h:"Lazy loading and its exception", b:[
+  "An <code>Account</code> has many <code>Payment</code>s. Loading the account shouldn't load ten thousand payments. So the collection is <b>lazy</b>: Hibernate fills it the first time you touch it, with another query.",
+  "Defaults matter: <code>@OneToMany</code> and <code>@ManyToMany</code> are lazy; <code>@ManyToOne</code> and <code>@OneToOne</code> are <b>eager</b>. Set <code>fetch = FetchType.LAZY</code> on those too, and load what you need on purpose.",
+  "Touch a lazy collection after the transaction has ended (say, while Jackson writes the JSON) and you get <code>LazyInitializationException</code>: the database session is closed.",
+  {ex:"The fix isn't to make it eager. Load what the response needs inside the transaction and return a DTO. Spring Boot's 'open session in view' setting hides the exception by keeping the session open through the web request; it's on by default and usually better turned off."}], w:["lazy","eager","lazyinit","osiv"]},
+ {h:"The N+1 problem", b:[
+  "A statement page lists 50 payments with the name of each one's beneficiary:",
+  {code:"List<Payment> page = payments.findByAccountId(id);    // 1 query\nfor (Payment p : page) {\n  p.getBeneficiary().getName();                       // 1 query each: 50 more\n}"},
+  "One query for the list, plus N for the related rows: <b>N+1</b>. Fine in a test with three rows; slow in production with fifty, on every page view.",
+  "Fixes, from simplest:",
+  {ul:["A <code>JOIN FETCH</code> in the query: <code>select p from Payment p join fetch p.beneficiary where p.account.id = :id</code>.","<code>@EntityGraph(attributePaths = \"beneficiary\")</code> on the repository method.","A DTO projection: select only the columns the page shows.","<code>@BatchSize</code>: load the related rows in groups."]},
+  {ex:"Trap: <code>JOIN FETCH</code> on a <i>collection</i> together with paging. Hibernate can't page in SQL, warns, and pages in memory after loading everything."}], w:["nplus1","joinfetch","entitygraph"]},
+ {h:"Two debits at once: optimistic locking", b:[
+  "Sara pays from her phone and from the website in the same second. Both read a balance of 600, both subtract 500. Without protection, both succeed: a lost update.",
+  "The <code>@Version</code> field fixes it without holding locks. Every update becomes:",
+  {code:"UPDATE accounts SET balance = 100, version = 8 WHERE id = 'SARA' AND version = 7"},
+  "The first commit matches version 7 and wins. The second finds no row with version 7, updates nothing, and Spring throws <code>ObjectOptimisticLockingFailureException</code>. Retry it: reload, check again, and this time the balance is short.",
+  {ex:"Best when clashes are rare, like one customer's own account. On a busy shared account (a fee account every payment touches) clashes are constant and retries pile up."}], w:["optimistic","version"]},
+ {h:"Pessimistic locking and the one-line alternative", b:[
+  "Pessimistic: lock the row while you read it, so the other transaction waits.",
+  {code:"@Lock(LockModeType.PESSIMISTIC_WRITE)\n@Query(\"select a from Account a where a.id = :id\")\nOptional<Account> findForUpdate(String id);     // SELECT ... FOR UPDATE"},
+  "A transfer locks two accounts. If one transfer locks A then B while another locks B then A, they deadlock. Always lock in the same order, for example by account id.",
+  "Often simplest: let the database check and change in one statement, with no read first.",
+  {code:"@Modifying\n@Query(\"update Account a set a.balance = a.balance - :amt where a.id = :id and a.balance >= :amt\")\nint debitIfEnough(String id, BigDecimal amt);   // 1 = done, 0 = not enough money"},
+  {ex:"How JPA is asked: lazy vs eager, N+1, dirty checking, optimistic vs pessimistic. Senior framing: 'Optimistic for rare clashes, a row lock or a conditional update for hot rows, always in a fixed order.'"}], w:["pessimistic","forupdate","lockorder","condupdate"]}
+],
+sec: [
+ {h:"Two questions on every request", b:[
+  "When a request arrives, the service asks: <b>who are you?</b> (authentication) and <b>may you do this?</b> (authorization).",
+  "Spring Security answers both with a chain of servlet filters that runs before your controller. Each filter does one job: read the token, check it, store the user, check the URL rules, turn failures into 401 or 403.",
+  "You describe the chain with one bean:",
+  {code:"@Bean\nSecurityFilterChain api(HttpSecurity http) throws Exception {\n  return http\n    .authorizeHttpRequests(a -> a\n        .requestMatchers(\"/actuator/health/**\").permitAll()\n        .anyRequest().authenticated())\n    .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))\n    .csrf(c -> c.disable())        // a token API with no browser session\n    .build();\n}"},
+  {ex:"The old <code>WebSecurityConfigurerAdapter</code> was removed in Spring Security 6. Answers that mention it sound dated."}], w:["authn","authz","filterchain"]},
+ {h:"JWT: the token the app sends", b:[
+  "Sara logs in through the bank's identity server, which gives her app a <b>JWT</b>: a signed token holding who she is, who issued it, who it's for and when it expires.",
+  "The app sends it with every call: <code>Authorization: Bearer eyJ...</code>. The service checks the signature with the issuer's public keys, then the issuer, the audience and the expiry. No call to the identity server is needed for each request.",
+  "The cost of that: a JWT can't easily be withdrawn before it expires. So access tokens are short-lived (minutes), and a refresh token gets a new one.",
+  {ex:"The service acting this way is a <b>resource server</b> in OAuth 2 terms. Logging users in is the identity server's job, not the payment service's."}], w:["jwt","resourceserver"]},
+ {h:"Rules on methods, and checking ownership", b:[
+  "URL rules are coarse. Rules can also go on methods, after <code>@EnableMethodSecurity</code>:",
+  {code:"@PreAuthorize(\"hasAuthority('SCOPE_payments:write')\")\npublic PaymentResponse create(...) { ... }"},
+  "Neither says whether <i>this</i> account belongs to <i>this</i> user. Sara is logged in and allowed to read balances; she changes the URL to <code>/v1/accounts/OMAR-123/balance</code>. If the service only checks the token, she sees Omar's balance. That's an <b>IDOR</b> (insecure direct object reference).",
+  "The check must be in the service, against the data:",
+  {code:"Account acc = accounts.findById(id).orElseThrow(NotFound::new);\nif (!acc.ownerId().equals(currentUser.customerId())) throw new NotFound();"},
+  {ex:"Return 404, not 403, so the caller can't learn which accounts exist. A gateway can check the token; only the service knows who owns what."}], w:["preauthorize","idor"]},
+ {h:"Passwords, secrets and logs", b:[
+  "Passwords are stored as a slow, salted hash: <code>BCryptPasswordEncoder</code> or Argon2. Never encrypted (encryption can be reversed), never a fast hash like plain SHA-256.",
+  "Secrets (database passwords, keys) come from the environment or a vault at run time, never from the repository.",
+  "Logs and messages must never carry full card numbers, CVVs, full IBANs, tokens or passwords. Mask them in one place, in the log configuration or the JSON serializer, so one forgotten <code>log.info(request)</code> can't leak them.",
+  {ex:"Bridge if it fits your record: credential encryption and keys kept out of configuration are the same discipline. Say only what you actually did."}], w:["bcrypt","masking"]},
+ {h:"A custom filter that runs twice", b:[
+  "You write an idempotency or logging filter as a <code>@Component</code> and also add it to the security chain with <code>addFilterBefore(...)</code>. Requests now pass through it twice.",
+  "Why: Spring Boot registers every <code>Filter</code> bean with the web server automatically. Adding it to the security chain puts it in a second place.",
+  "Fixes: don't make it a bean (create it with <code>new</code> inside the chain configuration), or keep it a bean and switch off the automatic registration with a <code>FilterRegistrationBean</code> whose <code>setEnabled(false)</code>. Extending <code>OncePerRequestFilter</code> also guards against running twice in one request.",
+  {ex:"How security is asked: authentication vs authorization, JWT checks, where an ownership check goes, CSRF for token APIs. The trap: thinking a valid token means the user may see any account."}], w:["onceper"]}
+],
+ms: [
+ {h:"Calling another service: always set a timeout", b:[
+  "The payment service calls the fraud service over HTTP. Spring offers <code>RestClient</code> (Boot 3.2+, blocking), <code>WebClient</code> (reactive) and OpenFeign (write an interface, Spring writes the client).",
+  "The first rule: set a connect timeout and a read timeout. Some clients' defaults wait forever. One slow fraud service then holds a thread for every payment until the server runs out of threads.",
+  {code:"RestClient fraud = RestClient.builder()\n  .baseUrl(props.url())\n  .requestFactory(factoryWith(Duration.ofMillis(300), Duration.ofMillis(800)))\n  .build();"},
+  {ex:"Pick timeouts from the budget: if the whole payment must answer in 2 seconds, the fraud check can't be allowed 5."}], w:["restclient","feign","timeout"]},
+ {h:"Resilience4j: breaker, retry, bulkhead", b:[
+  "When the fraud service is failing, calling it again and again makes things worse. Resilience4j gives three tools as annotations:",
+  {ul:["<b>Circuit breaker</b>: after too many failures it opens and fails fast for a while, then lets a few trial calls through (half-open) before closing.","<b>Retry</b>: try again with growing waits plus some randomness (jitter). Only for temporary failures, and only when repeating is safe.","<b>Bulkhead</b>: cap how many calls run at once to this one dependency, so it can't take every thread."]},
+  {code:"@CircuitBreaker(name = \"fraud\", fallbackMethod = \"holdForReview\")\n@Bulkhead(name = \"fraud\")\nFraudResult check(Payment p) { return fraudClient.check(p); }"},
+  {ex:"The fallback must be safe for money: if fraud can't answer, hold the payment for review, never approve it. Hystrix, the old Netflix library, is retired; Resilience4j replaced it."}], w:["breaker","retry","bulkhead","fallback"]},
+ {h:"Spring Kafka in one screen", b:[
+  "Studied, not something to claim: if your messaging work was on another broker, say so, and bridge.",
+  {code:"kafkaTemplate.send(\"payments.events\", payment.id().toString(), event);   // key = payment id\n\n@KafkaListener(topics = \"payments.events\", groupId = \"notifications\")\nvoid on(PaymentEvent e) { notifier.send(e); }"},
+  "The key decides the partition, and order is kept only within a partition. Keying by payment id keeps one payment's events in order and spreads the load. Keying by account keeps an account's events in order, but a very busy account becomes one hot partition.",
+  "Every consumer group gets every message; inside a group, each partition goes to one consumer. So more consumers than partitions means some sit idle.",
+  {ex:"For a durable send: <code>acks=all</code>, replication factor 3, <code>min.insync.replicas=2</code>, and idempotence on (the default in newer clients)."}], w:["kafkatemplate","kafkalistener","partitionkey","consumergroup"]},
+ {h:"Consumers must survive duplicates", b:[
+  "Kafka's usual promise is <b>at least once</b>: a consumer that crashes after doing the work but before recording its position (the offset) gets the message again. So Sara's 'payment settled' message can arrive twice.",
+  "Make the consumer <b>idempotent</b>: record each processed event id in a table with a unique constraint, in the same transaction as the work. A duplicate hits the constraint and is skipped.",
+  "A message that can never be processed (bad data) must not block the partition. Spring Kafka can retry a few times, then send it to a <b>dead-letter topic</b>: <code>DefaultErrorHandler</code> with a <code>DeadLetterPublishingRecoverer</code>, or <code>@RetryableTopic</code>, which retries on separate topics without blocking.",
+  "A listener that takes longer than <code>max.poll.interval.ms</code> is thrown out of the group, its partitions move, and its messages are processed again. Keep each batch small and slow calls bounded.",
+  {ex:"Kafka's 'exactly once' covers reading from and writing to Kafka. It doesn't cover your database or an HTTP call. Those need idempotency."}], w:["atleastonce","idemconsumer","dlt"]},
+ {h:"The outbox: database and message together", b:[
+  "The service saves the payment, then sends 'payment created' to Kafka. If it crashes between the two, the database says yes and nobody else ever hears. Two systems, two writes: the <b>dual write</b> problem. A transaction can't cover both.",
+  "The outbox: in the <i>same</i> transaction as the payment, insert a row into an <code>outbox</code> table. A separate step reads unsent rows, publishes them, and marks them sent.",
+  {code:"@Transactional\npublic Payment create(PaymentRequest r) {\n  Payment p = payments.save(Payment.reserved(r));\n  outbox.save(OutboxEvent.of(\"payments.events\", p.id(), \"PaymentReserved\", p));\n  return p;\n}\n\n@Scheduled(fixedDelay = 500)\nvoid relay() { /* select unsent rows FOR UPDATE SKIP LOCKED, send, mark sent */ }"},
+  {ex:"The relay can send a row twice (sent, then crashed before marking it), so consumers stay idempotent. Change data capture (Debezium reading the database log) is the other way to run the relay."}], w:["dualwrite","outbox","cdc"]},
+ {h:"Sagas, and the Spring Cloud names", b:[
+  "A payment crosses services: reserve funds, screen for fraud, send to the rail. There's no transaction across them. A <b>saga</b> runs each step as its own local transaction, and on failure runs undo steps for the ones already done: fraud says no, so release the hold.",
+  "Orchestration (one service holds the state machine and tells the others what to do) suits payments: one place shows where every payment is stuck. Choreography (services react to each other's events) has no single owner of the flow.",
+  "Spring Cloud names you may hear: Gateway (routing at the edge), Config (central settings), OpenFeign, LoadBalancer (client side), and the circuit breaker abstraction over Resilience4j. On Kubernetes, the platform often does discovery and configuration instead.",
+  {ex:"How it's asked: timeouts, breaker states, Kafka keys and duplicates, outbox vs 2PC, saga styles. Senior framing: 'At least once plus idempotency, with state I can query when a call ends in an unknown result.'"}], w:["saga","orchestration","springcloud"]}
+],
+test: [
+ {h:"Load only what the test needs", b:[
+  "<code>@SpringBootTest</code> starts the whole application: every bean, the database, the web server. Thorough, and slow. Spring Boot offers <b>slices</b> that load one layer:",
+  {ul:["<code>@WebMvcTest(PaymentController.class)</code>: the controller, JSON and validation only. Services are replaced by mocks.","<code>@DataJpaTest</code>: entities and repositories only, each test rolled back at the end.","<code>@JsonTest</code>: just the JSON mapping."]},
+  "Plain unit tests need no Spring at all: <code>new PaymentService(fakeRepo, fakeRail)</code>. That's the payoff of constructor injection.",
+  {ex:"Mocking a bean inside a Spring test: <code>@MockitoBean</code> since Boot 3.4. The older <code>@MockBean</code> is deprecated."}], w:["slice","mockitobean"]},
+ {h:"Testing the controller with MockMvc", b:[
+  "MockMvc sends a fake HTTP request through Spring's web layer without a real server:",
+  {code:"mvc.perform(post(\"/v1/payments\")\n        .header(\"Idempotency-Key\", \"k-1\")\n        .contentType(MediaType.APPLICATION_JSON)\n        .content(\"{\\\"fromAccount\\\":\\\"SARA\\\",\\\"toAccount\\\":\\\"OMAR\\\",\\\"amount\\\":\\\"-5\\\",\\\"currency\\\":\\\"AED\\\"}\"))\n   .andExpect(status().isBadRequest());"},
+  "This checks what users of the API depend on: the URL, the binding, validation, the status code, the error body.",
+  {ex:"Test the unhappy paths as carefully as the happy one: missing key, negative amount, unknown account, a key reused with another body."}], w:["mockmvc"]},
+ {h:"A real database, and the race you can't see", b:[
+  "An in-memory database (H2) doesn't behave like PostgreSQL or Oracle: different locking, different SQL. <b>Testcontainers</b> starts a real database in Docker for the test; Boot's <code>@ServiceConnection</code> (3.1+) wires it in.",
+  {code:"@Container @ServiceConnection\nstatic PostgreSQLContainer<?> db = new PostgreSQLContainer<>(\"postgres:16\");"},
+  "Then test the double debit for real: 20 threads each try to debit 50 from an account holding 500, released together with a <code>CountDownLatch</code>. Expect exactly 10 successes and a final balance of 0. Run it without <code>@Version</code> and watch it fail.",
+  {ex:"How testing is asked: unit vs integration, slices, mocking, why not H2. Senior framing: 'I test the failure I'm afraid of: concurrent debits, duplicate messages, a timeout.'"}], w:["testcontainers"]}
+]
+};
+
+const GLOSS = [
+["container","Container","containers?|application context","The part of Spring that creates the managed objects (beans) and connects them. Also called the application context.","di"],
+["bean","Bean","beans?","An object that Spring creates and manages, and can hand to other objects.","di"],
+["di","Dependency injection","dependency injection","Giving an object the other objects it needs from outside, instead of it creating them itself.","di"],
+["stereotype","Stereotype annotation","stereotypes?","@Component and its named variants @Service, @Repository and @Controller, which mark a class for Spring to manage.","di"],
+["configuration","@Configuration class","Configuration class(es)?","A class whose @Bean methods build beans by hand, for objects you can't annotate.","di"],
+["ctor-inj","Constructor injection","constructor injection","Receiving dependencies as constructor parameters. Allows final fields and easy tests.","di"],
+["primary","@Primary","Primary","Marks the bean Spring uses by default when several fit one slot.","di",true],
+["qualifier","@Qualifier","Qualifier","Names which of several matching beans to inject at one injection point.","di",true],
+["scope","Bean scope","bean scopes?|scopes","How many copies Spring makes of a bean: one shared (singleton), one per use (prototype), one per request or session.","di"],
+["singleton","Singleton","singletons?","The default scope: one shared object used by every thread. Must not keep per-request data in fields.","di"],
+["prototype","Prototype scope","prototype","A scope that creates a new object each time the bean is asked for.","di"],
+["cycle","Circular dependency","circular dependenc(y|ies)|circular references?","Two beans that each need the other. Fails at start-up by default since Spring Boot 2.6; fix the design.","di"],
+["starter","Starter","starters?","A Spring Boot dependency that brings a tested set of libraries for one job, such as spring-boot-starter-web.","boot"],
+["autoconfig","Auto-configuration","auto-configuration","Spring Boot creating sensible beans from what is on the classpath, and stepping aside when you define your own.","boot"],
+["conditional","Conditional annotations","ConditionalOn(Class|Property|MissingBean)","The guards on auto-configuration: only if a class is present, a setting is on, or you haven't defined the bean.","boot",true],
+["profile","Profile","profiles?","A named set of settings for one environment (dev, uat, prod), switched on with spring.profiles.active.","boot"],
+["configprops","@ConfigurationProperties","ConfigurationProperties","Binds a group of settings to a typed Java object or record.","boot",true],
+["actuator","Actuator","Actuator","Spring Boot's operational endpoints: health, metrics, info and more under /actuator.","boot",true],
+["liveness","Liveness probe","liveness","Asks 'is the process stuck?'. Failing it makes the platform restart the pod. Never include the database.","boot"],
+["readiness","Readiness probe","readiness","Asks 'can it take traffic now?'. Failing it removes the pod from the load balancer without restarting it.","boot"],
+["graceful","Graceful shutdown","graceful shutdown","Stop taking new requests and let the current ones finish before the process exits.","boot"],
+["jakarta","Jakarta namespace","Jakarta","The package names (jakarta.*) that replaced javax.* in Spring Boot 3.","boot",true],
+["virtual","Virtual threads","virtual threads?","Cheap JVM-managed threads (Java 21) that make waiting on I/O cheap; switched on in Boot with one setting.","boot"],
+["restcontroller","@RestController","RestController","A controller whose method results are written straight to the response body, as JSON.","web",true],
+["jackson","Jackson","Jackson","The library Spring uses to turn Java objects into JSON and back.","web",true],
+["dto","DTO","DTOs?","Data transfer object: a plain class or record for a request or response, kept separate from the database entity.","web",true],
+["beanvalidation","Bean Validation","Bean Validation","Annotations like @NotNull and @Positive that check an object's fields; @Valid turns the check on.","web"],
+["advice","@RestControllerAdvice","RestControllerAdvice|ControllerAdvice","One class that turns exceptions from every controller into consistent error responses.","web",true],
+["problemdetail","ProblemDetail","ProblemDetail|RFC 9457","The standard JSON error body (type, title, status, detail), built into Spring 6.","web",true],
+["filter","Servlet filter","servlet filters?|a filter","Code that runs on every request before Spring's web layer.","web"],
+["interceptor","HandlerInterceptor","HandlerInterceptor|interceptors?","Code inside Spring's web layer that runs before and after a controller method.","web"],
+["idemkey","Idempotency key","idempotency keys?|Idempotency-Key","A client-chosen id sent with a request so a retry returns the first result instead of acting twice.","web"],
+["transaction","Transaction","transactions?","A group of database writes that either all happen or none do.","tx"],
+["commit","Commit and rollback","commit|rollback|rolled back","Commit keeps every write in the transaction; rollback undoes them all.","tx"],
+["proxy","Proxy","prox(y|ies)","A wrapper object Spring hands out in place of your bean, which adds behaviour such as transactions around each call.","tx"],
+["aop","AOP","AOP","Aspect-oriented programming: adding behaviour (transactions, security, caching) around methods without changing them.","tx",true],
+["selfinvoke","Self-invocation","self-invocation","A method calling another method on the same object, which skips the proxy and so its annotations.","tx"],
+["rollbackfor","rollbackFor","rollbackFor","The @Transactional setting that makes chosen checked exceptions roll back too.","tx",true],
+["pool","Connection pool","connection pool|the pool","A fixed set of open database connections that requests borrow and return.","tx"],
+["propagation","Propagation","propagation","What a transactional method does when a transaction is already open: join it, start a new one, and so on.","tx"],
+["requiresnew","REQUIRES_NEW","REQUIRES_NEW","Pauses the current transaction and runs a separate one that commits on its own. Needs a second connection.","tx",true],
+["isolation","Isolation level","isolation levels?|isolation","How much one transaction sees of others' work: read committed, repeatable read, serializable.","tx"],
+["lostupdate","Lost update","lost updates?","Two transactions read the same value and both write, so one change silently overwrites the other.","tx"],
+["readonly","readOnly","readOnly","A @Transactional hint that the method only reads, so Hibernate skips change checks.","tx",true],
+["hikari","HikariCP","HikariCP|Hikari","The connection pool Spring Boot uses by default. Ten connections unless set otherwise.","tx",true],
+["jpa","JPA","JPA","The Java standard for mapping objects to database tables.","jpa",true],
+["hibernate","Hibernate","Hibernate","The JPA implementation Spring Boot uses.","jpa",true],
+["entity","Entity","entit(y|ies)","A class mapped to a table with @Entity; one object per row.","jpa"],
+["repository","Spring Data repository","JpaRepository|Spring Data","An interface Spring implements for you, with save, find, delete, paging and queries from method names.","jpa"],
+["pctx","Persistence context","persistence context","Hibernate's per-transaction memory of the entities it loaded and their original state.","jpa"],
+["dirty","Dirty checking","dirty checking","At commit, Hibernate compares loaded entities with their original state and writes the changes itself.","jpa"],
+["lazy","Lazy loading","lazy|lazily","Loading related rows only when the code first touches them, with an extra query.","jpa"],
+["eager","Eager loading","eager|EAGER","Loading related rows straight away with the parent. The default for @ManyToOne and @OneToOne.","jpa"],
+["lazyinit","LazyInitializationException","LazyInitializationException","Thrown when a lazy relation is touched after the transaction and its session have closed.","jpa",true],
+["osiv","Open session in view","open session in view|open-in-view","A Spring Boot setting, on by default, that keeps the database session open through the web request. Hides lazy-loading problems.","jpa"],
+["nplus1","N+1 queries","N\\+1","One query for a list, then one more for each row's related data.","jpa",true],
+["joinfetch","JOIN FETCH","JOIN FETCH","A query clause that loads related rows in the same SQL statement.","jpa"],
+["entitygraph","@EntityGraph","EntityGraph","An annotation on a repository method naming the relations to load with it.","jpa",true],
+["optimistic","Optimistic locking","optimistic locking|optimistic","Holding no lock, and detecting at write time that someone else changed the row first.","jpa"],
+["version","@Version","Version field|@Version","An entity field Hibernate checks and increments on every update, to detect a clash.","jpa"],
+["pessimistic","Pessimistic locking","pessimistic locking|pessimistic","Locking the row when reading it, so other writers wait.","jpa"],
+["forupdate","SELECT ... FOR UPDATE","FOR UPDATE","SQL that reads rows and locks them until the transaction ends.","jpa",true],
+["lockorder","Lock ordering","lock order(ing)?|same order","Always taking locks in one fixed order (for example by id), which prevents deadlocks.","jpa"],
+["condupdate","Conditional update","conditional update","An UPDATE whose WHERE clause checks the rule, such as balance >= amount, so check and change are one step.","jpa"],
+["authn","Authentication","authentication","Establishing who the caller is.","sec"],
+["authz","Authorization","authori[sz]ation","Deciding whether the caller may do this action on this data.","sec"],
+["filterchain","Security filter chain","SecurityFilterChain|filter chain","The ordered filters Spring Security runs before your controller.","sec"],
+["jwt","JWT","JWTs?","A signed token carrying who the user is, the issuer, the audience and the expiry.","sec",true],
+["resourceserver","Resource server","resource server","In OAuth 2, a service that accepts access tokens and checks them; it doesn't log users in.","sec"],
+["preauthorize","@PreAuthorize","PreAuthorize","A method-level rule checked before the method runs; needs @EnableMethodSecurity.","sec",true],
+["idor","IDOR","IDOR","Insecure direct object reference: a user reaches someone else's data by changing an id in the request.","sec",true],
+["bcrypt","BCrypt","BCrypt","A slow, salted password hash. Used to store passwords; it can't be reversed.","sec",true],
+["masking","Masking","masking|masked","Replacing most of a sensitive value (card number, IBAN) before it reaches logs or messages.","sec"],
+["onceper","OncePerRequestFilter","OncePerRequestFilter","A Spring filter base class that runs at most once per request.","sec",true],
+["restclient","RestClient","RestClient|WebClient","Spring's HTTP clients: RestClient (blocking, Boot 3.2+) and WebClient (reactive).","ms",true],
+["feign","OpenFeign","OpenFeign|Feign","Write a Java interface for a remote API and Spring generates the HTTP client.","ms",true],
+["timeout","Timeout","timeouts?","The longest a call may wait before giving up. Set connect and read timeouts on every remote call.","ms"],
+["breaker","Circuit breaker","circuit breakers?","Stops calling a failing dependency for a while (open), tests it with a few calls (half-open), then resumes (closed).","ms"],
+["retry","Retry with backoff","retry|retries","Trying again after a growing wait with some randomness. Only for temporary failures and safe operations.","ms"],
+["bulkhead","Bulkhead","bulkheads?","A cap on concurrent calls to one dependency, so it can't use up every thread.","ms"],
+["fallback","Fallback","fallbacks?","What to return when a call fails or the breaker is open. For money, the safe choice, such as holding for review.","ms"],
+["kafkatemplate","KafkaTemplate","KafkaTemplate","Spring Kafka's class for sending messages.","ms",true],
+["kafkalistener","@KafkaListener","KafkaListener","Marks a method that receives messages from a Kafka topic.","ms",true],
+["partitionkey","Partition key","partition keys?|the key decides","The message key Kafka hashes to pick a partition. Order holds only within a partition.","ms"],
+["consumergroup","Consumer group","consumer groups?","Consumers sharing a group id split a topic's partitions; each group gets every message.","ms"],
+["atleastonce","At-least-once delivery","at least once|at-least-once","A message is never lost but may arrive more than once.","ms"],
+["idemconsumer","Idempotent consumer","idempotent consumers?|idempotent","Processing the same message twice has the same effect as once, for example by recording processed ids.","ms"],
+["dlt","Dead-letter topic","dead-letter topics?|dead-letter","Where a message that keeps failing is sent, so it stops blocking the others.","ms"],
+["dualwrite","Dual write","dual write","Writing to the database and sending a message as two separate steps, so a crash can leave one done and not the other.","ms"],
+["outbox","Outbox","outbox","A table written in the same transaction as the data; a relay later publishes its rows as messages.","ms"],
+["cdc","Change data capture","change data capture|Debezium","Reading the database's own change log to publish changes, for example with Debezium.","ms"],
+["saga","Saga","sagas?","A multi-service process run as local steps, each with an undo step if a later one fails.","ms"],
+["orchestration","Orchestration vs choreography","orchestration|choreography","One coordinator directing the steps, versus services reacting to each other's events.","ms"],
+["springcloud","Spring Cloud","Spring Cloud","Spring's add-ons for distributed systems: Gateway, Config, OpenFeign, LoadBalancer, circuit breakers.","ms"],
+["slice","Test slice","slices?|WebMvcTest|DataJpaTest","A Spring Boot test that loads one layer only, such as the web layer or JPA.","test"],
+["mockitobean","@MockitoBean","MockitoBean|MockBean","Replaces a bean with a Mockito mock in a Spring test. @MockitoBean since Boot 3.4; @MockBean is deprecated.","test",true],
+["mockmvc","MockMvc","MockMvc","Sends fake HTTP requests through Spring's web layer in a test, without a server.","test",true],
+["testcontainers","Testcontainers","Testcontainers","Starts real databases or brokers in Docker for a test.","test",true]
+];
+
+const CARDS = [
+{id:"di01",m:"di",q:"In one sentence each: container, bean, dependency injection.",a:["Container: the part of Spring that builds and wires objects. Bean: an object it manages. DI: handing an object what it needs instead of it creating them."]},
+{id:"di02",m:"di",q:"A library's HttpClient needs to be a bean, but you can't annotate its class. How?",a:["Write a @Bean method in a @Configuration class that builds and returns it."]},
+{id:"di03",m:"di",q:"Four reasons to prefer constructor injection over @Autowired on fields.",a:["Final fields; no half-built object; tests can call the constructor without Spring; too many parameters exposes a class doing too much."]},
+{id:"di04",m:"di",q:"Start-up fails: 'expected single matching bean but found 2' for RailClient. Three fixes?",a:["@Primary on one; @Qualifier at the injection point; inject a List or Map of all of them and choose in code."]},
+{id:"di05",m:"di",q:"For routing each payment to the instant or the high-value rail, which of those three fits, and why?",a:["Inject all of them (a Map by name) and choose per payment: the choice depends on the payment's amount and type, not on configuration."]},
+{id:"di06",m:"di",q:"A service stores the current request's customer id in a field. What goes wrong?",a:["The bean is a singleton shared by all threads, so concurrent requests overwrite each other's value. Use local variables or parameters."]},
+{id:"di07",m:"di",q:"Is a Spring singleton bean thread-safe?",a:["Not automatically. Only if it keeps no changing state in its fields; Spring doesn't add any locking."]},
+{id:"di08",m:"di",q:"A prototype bean is injected into a singleton. How many prototype objects does the singleton ever use?",a:["One: it was injected once, when the singleton was built. Use an ObjectProvider to get a new one each time."]},
+{id:"di09",m:"di",q:"Two services need each other and start-up fails on Boot 3. The proper fix?",a:["Change the design: move the shared logic into a third bean, or have one side publish an event. @Lazy only hides it."]},
+{id:"di10",m:"di",q:"What does @Repository add over @Component?",a:["Translation of database exceptions into Spring's DataAccessException hierarchy. Otherwise the same."]},
+{id:"bo01",m:"boot",q:"Spring vs Spring Boot, in two sentences.",a:["Spring is the framework: container, transactions, web, data. Boot is Spring with the set-up decided: starters, auto-configuration and a runnable jar with the server inside."]},
+{id:"bo02",m:"boot",q:"You define your own DataSource bean. What does Boot's auto-configured one do?",a:["Steps aside: it's guarded by @ConditionalOnMissingBean, so your bean wins."]},
+{id:"bo03",m:"boot",q:"How do you find out why an auto-configuration did or didn't apply?",a:["Start with --debug for the conditions report, or open /actuator/conditions."]},
+{id:"bo04",m:"boot",q:"The same jar must use a different rail URL in UAT and production. How?",a:["Profile files (application-uat.yml) switched on by SPRING_PROFILES_ACTIVE, or an environment variable that overrides the file. Same jar, different settings."]},
+{id:"bo05",m:"boot",q:"The database is slow for two minutes, and every pod restarts. What was wrong?",a:["The database was in the liveness check. It belongs in readiness, which takes a pod out of traffic without restarting it."]},
+{id:"bo06",m:"boot",q:"Liveness fails vs readiness fails: what does the platform do in each case?",a:["Liveness: restarts the pod. Readiness: stops sending it traffic, leaves it running."]},
+{id:"bo07",m:"boot",q:"Three things that stop a rolling deployment dropping in-flight payments.",a:["A preStop pause so the load balancer drains first; graceful shutdown in Boot with a time limit; consumers stop taking new messages and finish the current one."]},
+{id:"bo08",m:"boot",q:"What is most of the work in upgrading Boot 2 to Boot 3?",a:["The javax.* to jakarta.* package rename, plus moving to Java 17 or later."]},
+{id:"bo09",m:"boot",q:"Which settings belong in a typed @ConfigurationProperties record rather than @Value?",a:["Groups of related settings, such as a rail's URL, timeout and concurrency limit: typed, validated and in one place."]},
+{id:"bo10",m:"boot",q:"How do you turn on virtual threads for request handling in Boot 3.2+?",a:["spring.threads.virtual.enabled=true, on Java 21 or later."]},
+{id:"we01",m:"web",q:"Which annotation reads: the id in /payments/{id}; ?status=X; the JSON body; a header?",a:["@PathVariable; @RequestParam; @RequestBody; @RequestHeader."]},
+{id:"we02",m:"web",q:"Why not return the JPA entity straight from the controller?",a:["It ties the API to the table, can leak or accept fields it shouldn't (status, internal ids), and can trigger lazy loading while writing JSON. Use a DTO."]},
+{id:"we03",m:"web",q:"Why send the amount as \"500.00\" and read it as BigDecimal?",a:["Binary doubles can't hold most decimal amounts exactly, so totals drift. A string into BigDecimal keeps every digit."]},
+{id:"we04",m:"web",q:"Bean Validation catches a negative amount. What should catch 'insufficient funds'?",a:["The service: it's a business rule needing data. Shape at the edge, rules in the service, constraints in the database."]},
+{id:"we05",m:"web",q:"Pick the status: well-formed transfer refused for insufficient funds.",a:["422 Unprocessable Content (a rule refused it). Not 400, which means malformed."]},
+{id:"we06",m:"web",q:"Pick the status: same Idempotency-Key, different body.",a:["409 Conflict (or 422 by some APIs' convention): the key is already bound to another request."]},
+{id:"we07",m:"web",q:"A payment is accepted but the rail hasn't answered yet. 201 or 202?",a:["202 Accepted, with the payment's id and status so the client can check later. The money hasn't moved yet."]},
+{id:"we08",m:"web",q:"Where do you turn exceptions into error responses, and in what format?",a:["One @RestControllerAdvice; ProblemDetail (RFC 9457) bodies. No stack traces or account numbers in the body; log them with a correlation id."]},
+{id:"we09",m:"web",q:"Filter vs HandlerInterceptor?",a:["A filter runs before Spring's web layer on every request. An interceptor runs inside it and knows which controller method is next."]},
+{id:"we10",m:"web",q:"Why must the idempotency record be saved in the same transaction as the payment?",a:["Otherwise a crash between them leaves a payment with no key (a retry pays twice) or a key with no payment."]},
+{id:"tx01",m:"tx",q:"How does @Transactional work, in one sentence?",a:["Spring wraps the bean in a proxy; calls through the proxy open a transaction before the method and commit or roll back after it."]},
+{id:"tx02",m:"tx",q:"A public non-transactional method calls this.debit(), which is @Transactional. Is there a transaction?",a:["No. The call goes to the object itself, not through the proxy. Annotate the outer method or move debit into another bean."]},
+{id:"tx03",m:"tx",q:"@Transactional on a private method: what happens?",a:["Nothing: the proxy can't intercept private methods, so it's ignored."]},
+{id:"tx04",m:"tx",q:"A transactional method throws a checked RailException after a debit. Is the debit kept?",a:["Yes, it commits: by default only unchecked exceptions and Errors roll back. Use rollbackFor = Exception.class."]},
+{id:"tx05",m:"tx",q:"The method catches the exception, logs it, and returns. Rollback or commit?",a:["Commit: the proxy never saw an exception."]},
+{id:"tx06",m:"tx",q:"Why is calling the payment rail inside @Transactional dangerous?",a:["It holds a pooled connection and row locks for the whole network wait. Slow calls drain the pool and block unrelated requests. And a rollback can't un-send the rail message."]},
+{id:"tx07",m:"tx",q:"Restructure 'debit, call rail, save result' safely.",a:["Transaction 1: reserve funds, save RESERVED, commit. Call the rail with no transaction. Transaction 2: save SETTLED, FAILED or UNKNOWN."]},
+{id:"tx08",m:"tx",q:"Default propagation, and what REQUIRES_NEW does differently.",a:["REQUIRED joins the open transaction. REQUIRES_NEW pauses it and runs a separate transaction that commits on its own."]},
+{id:"tx09",m:"tx",q:"How can REQUIRES_NEW freeze the whole service under load?",a:["Each thread holds one connection and waits for a second. When the pool is empty, every thread waits on another: the pool deadlocks."]},
+{id:"tx10",m:"tx",q:"Default isolation on Oracle and PostgreSQL, and one problem it still allows.",a:["Read committed. It allows lost updates (and non-repeatable reads): two transactions read 600, both subtract 500."]},
+{id:"tx11",m:"tx",q:"What does readOnly = true buy you?",a:["Hibernate skips dirty checking and flushing, and reads can be routed to a replica."]},
+{id:"tx12",m:"tx",q:"Pool at 10, database has 8 cores, traffic is slow. Should you set the pool to 100?",a:["Usually no: more connections than the database can serve adds contention. Find what holds connections long (slow queries, network calls in transactions)."]},
+{id:"jp01",m:"jpa",q:"Why can a method change an entity's balance and never call save()?",a:["Dirty checking: inside a transaction Hibernate compares loaded entities at commit and writes the changes."]},
+{id:"jp02",m:"jpa",q:"new BigDecimal(\"500.0\").equals(new BigDecimal(\"500.00\"))?",a:["false: the scale differs. Use compareTo for amounts."]},
+{id:"jp03",m:"jpa",q:"Default fetch type of @ManyToOne and of @OneToMany?",a:["@ManyToOne (and @OneToOne): eager. @OneToMany (and @ManyToMany): lazy. Set the to-one sides lazy too."]},
+{id:"jp04",m:"jpa",q:"LazyInitializationException while writing JSON. Cause and proper fix?",a:["A lazy relation touched after the session closed. Load what the response needs in the transaction (fetch join or entity graph) and return a DTO."]},
+{id:"jp05",m:"jpa",q:"What does open-session-in-view do, and why turn it off?",a:["Keeps the session open through the web request, so lazy loads work in the view. It hides N+1 queries and holds a connection longer."]},
+{id:"jp06",m:"jpa",q:"A page of 50 payments runs 51 queries. Name it and give three fixes.",a:["N+1. JOIN FETCH, @EntityGraph, a DTO projection (or @BatchSize)."]},
+{id:"jp07",m:"jpa",q:"JOIN FETCH on a collection plus a Pageable: what happens?",a:["Hibernate can't page in SQL, warns, loads every row and pages in memory."]},
+{id:"jp08",m:"jpa",q:"Write the SQL a @Version check produces for an update.",a:["UPDATE ... SET ..., version = v+1 WHERE id = ? AND version = v. Zero rows updated means someone else won: an optimistic locking exception."]},
+{id:"jp09",m:"jpa",q:"Optimistic locking fits Sara's own account. Why is it a poor fit for the bank's fee account?",a:["Every payment touches the fee account, so clashes are constant and retries pile up. Use a lock or a conditional update there."]},
+{id:"jp10",m:"jpa",q:"Two transfers lock A then B, and B then A. What happens and how do you stop it?",a:["A deadlock. Always lock in one fixed order, for example by account id."]},
+{id:"jp11",m:"jpa",q:"Write a one-statement debit that can't overdraw.",a:["UPDATE accounts SET balance = balance - :amt WHERE id = :id AND balance >= :amt. 1 row = done, 0 = not enough money."]},
+{id:"jp12",m:"jpa",q:"Which JPA annotation produces SELECT ... FOR UPDATE?",a:["@Lock(LockModeType.PESSIMISTIC_WRITE) on the repository method."]},
+{id:"se01",m:"sec",q:"Authentication vs authorization?",a:["Authentication: who are you. Authorization: may you do this, to this data."]},
+{id:"se02",m:"sec",q:"Four checks a service makes on a JWT.",a:["Signature (issuer's public key), issuer, audience, expiry."]},
+{id:"se03",m:"sec",q:"Why are access tokens short-lived?",a:["A JWT is checked locally, so it can't easily be withdrawn early. Short life limits a stolen token; a refresh token renews it."]},
+{id:"se04",m:"sec",q:"Sara has a valid token and requests /accounts/OMAR-123/balance. What stops her?",a:["Only an ownership check in the service against the data: is this account hers? The token and scopes don't answer that. Return 404."]},
+{id:"se05",m:"sec",q:"Why 404 rather than 403 for someone else's account?",a:["403 confirms the account exists. 404 reveals nothing."]},
+{id:"se06",m:"sec",q:"@PreAuthorize does nothing. What's missing?",a:["@EnableMethodSecurity on a configuration class (and the call must go through the proxy)."]},
+{id:"se07",m:"sec",q:"Is disabling CSRF on a payment API ever right?",a:["Yes for a stateless API authenticated by a bearer token, with no browser cookies. Not for cookie-session web apps."]},
+{id:"se08",m:"sec",q:"How should passwords be stored?",a:["A slow salted hash: BCrypt or Argon2. Not encrypted, not plain SHA-256."]},
+{id:"se09",m:"sec",q:"A custom filter runs twice per request. Why, and two fixes?",a:["It's a @Component, so Boot registers it with the server, and it's also in the security chain. Don't make it a bean, or disable its auto-registration with FilterRegistrationBean.setEnabled(false)."]},
+{id:"se10",m:"sec",q:"Where should card numbers and IBANs be masked?",a:["In one central place: the log encoder or JSON serializer, so a single careless log line can't leak them."]},
+{id:"ms01",m:"ms",q:"Why set a read timeout on every outgoing HTTP call?",a:["Some defaults wait forever. A slow dependency then holds a thread per request until the service runs out."]},
+{id:"ms02",m:"ms",q:"Circuit breaker states, and what moves between them?",a:["Closed (normal) to open after too many failures (fail fast); after a wait, half-open lets a few trial calls through; success closes it, failure re-opens it."]},
+{id:"ms03",m:"ms",q:"The fraud service is down and the breaker is open. What should the fallback do with the payment?",a:["Hold it for review or reject safely. Never approve it unscreened."]},
+{id:"ms04",m:"ms",q:"Bulkhead vs circuit breaker?",a:["A bulkhead caps concurrent calls to one dependency so it can't take every thread. A breaker stops calling a dependency that's failing."]},
+{id:"ms05",m:"ms",q:"Which failures are worth a retry, and how should retries be spaced?",a:["Temporary ones (timeouts, 503) on operations safe to repeat. Exponential backoff with jitter, and a cap."]},
+{id:"ms06",m:"ms",q:"Kafka: key payment events by payment id or account id? Trade-off?",a:["Payment id: each payment's events in order, load spread evenly. Account id: an account's events in order, but a busy account becomes a hot partition."]},
+{id:"ms07",m:"ms",q:"6 partitions, 10 consumers in one group. What happens?",a:["Six consumers each get a partition; four sit idle."]},
+{id:"ms08",m:"ms",q:"Why can a consumer see the same message twice, and what's the fix?",a:["At-least-once: it crashed after the work but before committing the offset. Record processed event ids under a unique constraint, in the same transaction as the work."]},
+{id:"ms09",m:"ms",q:"One message with bad data fails forever and the partition stops. Fix?",a:["Retry a few times, then publish it to a dead-letter topic (DefaultErrorHandler with DeadLetterPublishingRecoverer, or @RetryableTopic)."]},
+{id:"ms10",m:"ms",q:"A listener takes longer than max.poll.interval.ms. What happens?",a:["It's removed from the group, its partitions are reassigned (a rebalance) and its messages are processed again."]},
+{id:"ms11",m:"ms",q:"The payment is saved but the event never reaches Kafka. Name the problem and the pattern.",a:["The dual write. The outbox: write the event to a table in the same transaction; a relay or CDC publishes it."]},
+{id:"ms12",m:"ms",q:"Why must consumers stay idempotent even with an outbox?",a:["The relay can publish a row, crash before marking it sent, and publish it again."]},
+{id:"ms13",m:"ms",q:"Fraud rejects a payment after funds were reserved. In a saga, what happens?",a:["The compensating step runs: release the hold, mark the payment FAILED."]},
+{id:"ms14",m:"ms",q:"Orchestration or choreography for a payment flow, and why?",a:["Usually orchestration: one state machine shows where each payment is, and compensations are explicit. Choreography spreads the flow across services."]},
+{id:"te01",m:"test",q:"@SpringBootTest vs @WebMvcTest vs @DataJpaTest?",a:["Whole application; web layer only (services mocked); JPA layer only, rolled back per test."]},
+{id:"te02",m:"test",q:"How do you mock a bean in a Boot 3.4+ test?",a:["@MockitoBean. @MockBean is deprecated."]},
+{id:"te03",m:"test",q:"Why test against real PostgreSQL rather than H2?",a:["H2 differs in SQL, locking and isolation, so concurrency and query bugs can pass in tests and fail in production. Testcontainers runs the real one."]},
+{id:"te04",m:"test",q:"Design a test that proves two debits can't overspend.",a:["Many threads released together (CountDownLatch) each debit from one account against a real database; assert the success count and that the balance never goes negative."]},
+{id:"te05",m:"test",q:"Name four unhappy paths to test on POST /payments.",a:["Missing idempotency key; negative or malformed amount; unknown or someone else's account; key reused with another body. (Also insufficient funds.)"]}
+];
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const BY = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const MOD = Object.fromEntries(MODS.map(m => [m.id, m]));
+const G = {};
+const GL = GLOSS.map(([id, label, re, def, lesson, cs]) => { const g = {id, label, def, lesson, rx:new RegExp("\\b(?:" + re + ")\\b", cs ? "g" : "gi"), len:re.length}; G[id] = g; return g; }).sort((a, b) => b.len - a.len);
+const P = "deck." + DECK.key + ".";
+const LS = {tab:P+"tab", deck:P+"deck", ratings:P+"ratings", shuffle:P+"shuffle", learn:P+"learn", lessons:P+"lessons", readTo:P+"readTo"};
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+const LABEL = {knew:"Knew it", shaky:"Shaky", miss:"Missed"};
+const LLABEL = {clear:"Clear", partly:"Partly", lost:"Still lost"};
+
+/* Wrap the first use of each glossary term in a tappable button. Longer terms are matched first, and every match
+   (linked or not) is set aside, so 'network partition' never links 'partition' to the Kafka meaning. Skips <code>. */
+function link(html, used, skip){
+  const toks = []; let inCode = false;
+  const out = html.split(/(<[^>]+>)/).map(seg => {
+    if(seg.charAt(0) === "<"){ if(/^<code/i.test(seg)) inCode = true; else if(/^<\/code/i.test(seg)) inCode = false; return seg; }
+    if(inCode || !seg) return seg;
+    let s = seg;
+    for(const g of GL){
+      g.rx.lastIndex = 0;
+      if(!g.rx.test(s)) continue;
+      g.rx.lastIndex = 0;
+      s = s.replace(g.rx, m => {
+        const live = !used.has(g.id) && !(skip && skip.has(g.id));
+        if(live) used.add(g.id);
+        toks.push([live ? g.id : null, m]);
+        return "\u0001" + (toks.length - 1) + "\u0002";
+      });
+    }
+    return s;
+  }).join("");
+  return out.replace(/\u0001(\d+)\u0002/g, (_, i) => toks[i][0] ? `<button type="button" class="term" data-term="${toks[i][0]}">${toks[i][1]}</button>` : toks[i][1]);
+}
+
+/* ---------------- state ---------------- */
+let local = lsGet(LS.ratings, {});          // card id -> {r, at}
+let localL = lsGet(LS.lessons, {});         // lesson id -> {r, at}
+let readTo = lsGet(LS.readTo, {});          // lesson id -> furthest step index read
+let remote = {}, remoteL = {};
+let db = null, dbMode = "wait";
+function latestOf(a, b){ if(!a) return b; if(!b) return a; return (a.at >= b.at) ? a : b; }
+function latest(id){ return latestOf(remote[id], local[id]); }
+function latestL(id){ return latestOf(remoteL[id], localL[id]); }
+function idsOf(m){ return CARDS.filter(c => c.m === m).map(c => c.id); }
+function shakyIds(){ return CARDS.filter(c => { const l = latest(c.id); return l && l.r !== "knew"; }).map(c => c.id); }
+function counts(ids){ const c = {knew:0, shaky:0, miss:0, unseen:0}; ids.forEach(id => { const l = latest(id); c[l ? l.r : "unseen"]++; }); return c; }
+
+/* ---------------- study history (db) ---------------- */
+function saveText(){
+  if(dbMode === "on") return "Progress saves to your <b>study history</b>, which Claude can read.";
+  if(dbMode === "wait") return "Connecting to your study history…";
+  if(dbMode === "slow") return "Your study history is slow to answer. Progress still saves in this browser.";
+  if(dbMode === "error") return "Couldn't reach your study history, so progress saves <b>in this browser only</b>.";
+  return "Study history isn't available here, so progress saves <b>in this browser only</b>.";
+}
+function paintSave(){ $("#save").innerHTML = saveText(); }
+async function initDb(){
+  const c = window.claude;
+  if(!c || typeof c.use !== "function"){ dbMode = "off"; paintSave(); return; }
+  try{ db = await c.use("db"); }catch(e){ db = null; }
+  if(!db){ dbMode = "off"; paintSave(); return; }
+  let first = true;
+  const timer = setTimeout(() => { if(first){ dbMode = "slow"; paintSave(); } }, 10000);
+  const ok = () => { first = false; clearTimeout(timer); dbMode = "on"; paintSave(); };
+  const bad = () => { first = false; clearTimeout(timer); dbMode = "error"; paintSave(); };
+  try{
+    db.collection("reviews").orderBy("at", "desc").limit(1000).onSnapshot(snap => {
+      const next = {}; snap.docs.forEach(d => { const x = d.data(); if(x && x.card && BY[x.card] && !next[x.card]) next[x.card] = {r:x.r, at:x.at}; });
+      remote = next; ok(); renderChips(); renderCardPill(); if(!learn.mod) renderLearn();
+    }, bad);
+    db.collection("lessons").orderBy("at", "desc").limit(200).onSnapshot(snap => {
+      const next = {}; snap.docs.forEach(d => { const x = d.data(); if(x && x.lesson && MOD[x.lesson] && !next[x.lesson]) next[x.lesson] = {r:x.r, at:x.at}; });
+      remoteL = next; ok(); if(!learn.mod) renderLearn();
+    }, bad);
+  }catch(e){ bad(); }
+}
+async function saveDoc(col, rec){
+  if(db && dbMode !== "error" && dbMode !== "off"){
+    try{ await db.collection(col).add(rec); }catch(e){ dbMode = "error"; paintSave(); }
+  }
+}
+
+/* ---------------- tabs ---------------- */
+let tab = lsGet(LS.tab, "learn");
+function setTab(t){
+  tab = ["learn","cards","words"].includes(t) ? t : "learn"; lsSet(LS.tab, tab);
+  ["learn","cards","words"].forEach(k => { $("#v-" + k).hidden = (k !== tab); $("#t-" + k).setAttribute("aria-current", k === tab ? "page" : "false"); });
+  closeSheet(); window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+/* ---------------- definition sheet ---------------- */
+function openSheet(id){
+  const g = G[id]; if(!g) return;
+  $("#sh-t").textContent = g.label;
+  $("#sh-d").textContent = g.def;
+  const i = MODS.findIndex(m => m.id === g.lesson);
+  $("#sh-l").textContent = i >= 0 ? `Lesson ${i + 1}: ${MODS[i].name}` : "";
+  $("#sheet").hidden = false;
+}
+function closeSheet(){ $("#sheet").hidden = true; }
+$("#sh-x").addEventListener("click", closeSheet);
+document.addEventListener("click", e => {
+  const t = e.target.closest(".term, .word");
+  if(t){ e.preventDefault(); openSheet(t.dataset.term); return; }
+  if(!e.target.closest("#sheet")) closeSheet();
+});
+
+/* ---------------- learn ---------------- */
+let learn = lsGet(LS.learn, {mod:null, step:0});
+if(learn.mod && !LESSONS[learn.mod]) learn = {mod:null, step:0};
+function lessonPill(id){
+  const r = latestL(id); if(r) return `<span class="pill ${r.r}">${LLABEL[r.r]}</span>`;
+  const n = LESSONS[id].length, t = readTo[id];
+  if(t != null) return `<span class="pill reading">Step ${Math.min(t + 1, n)} of ${n}</span>`;
+  return `<span class="pill">Not started</span>`;
+}
+function renderLearn(){
+  const v = $("#v-learn");
+  if(learn.mod){ renderReader(); return; }
+  const next = MODS.find(m => !latestL(m.id)) || MODS[0];
+  v.innerHTML = `
+    <div class="box">
+      <h2>Start here</h2>
+      <ol class="steps">${DECK.intro.map(x => `<li>${x}</li>`).join("")}</ol>
+      <p class="muted">Tap any underlined word to see what it means. If a lesson loses you, choose Still lost at the end and tell Claude which step. It will explain it another way.</p>
+      <div class="links"><button class="btn" type="button" data-start="${next.id}">${latestL(next.id) || readTo[next.id] != null ? "Continue" : "Start"}: ${esc(next.name)}</button></div>
+    </div>
+    <ol class="lessons">${MODS.map((m, i) => `<li><span class="num">${i + 1}</span><div class="body">
+      <h3>${esc(m.name)}</h3><p class="sum">${esc(m.sum)}</p>
+      <div class="row">${lessonPill(m.id)}<span class="meta">${LESSONS[m.id].length} steps · ~${m.min} min · ${idsOf(m.id).length} cards</span></div>
+      <div class="links"><button class="btn sm" type="button" data-start="${m.id}">${readTo[m.id] != null || latestL(m.id) ? "Read again" : "Read"}</button><button class="btn sm quiet" type="button" data-deck="${m.id}">Cards</button></div>
+    </div></li>`).join("")}</ol>
+    ${(DECK.more || []).map(d => `<details class="more"><summary>${esc(d.h)}</summary><div class="in"><ul class="list">${d.items.map(x => `<li>${x}</li>`).join("")}</ul></div></details>`).join("")}
+    ${DECK.desk ? `<div class="box"><h3>${esc(DECK.desk.h)}</h3><p>${DECK.desk.p}</p>${DECK.desk.href ? `<div class="links"><a class="btn quiet" href="${DECK.desk.href}" target="_blank" rel="noopener">${esc(DECK.desk.label)}</a></div>` : ""}</div>` : ""}`;
+  v.querySelectorAll("[data-start]").forEach(b => b.addEventListener("click", () => openLesson(b.dataset.start, 0)));
+  v.querySelectorAll("[data-deck]").forEach(b => b.addEventListener("click", () => { startDeck(b.dataset.deck); setTab("cards"); }));
+}
+function openLesson(id, step){ learn = {mod:id, step:step || 0}; lsSet(LS.learn, learn); renderLearn(); window.scrollTo(0, 0); }
+function closeLesson(){ learn = {mod:null, step:0}; lsSet(LS.learn, learn); renderLearn(); window.scrollTo(0, 0); }
+function blocks(bs, used, skip){
+  return bs.map(b => typeof b === "string" ? `<p>${link(b, used, skip)}</p>`
+    : b.ul ? `<ul class="list">${b.ul.map(x => `<li>${link(x, used, skip)}</li>`).join("")}</ul>`
+    : b.code != null ? `<pre class="code"><code>${esc(b.code)}</code></pre>`
+    : `<p class="ex">${link(b.ex, used, skip)}</p>`).join("");
+}
+function renderReader(){
+  const v = $("#v-learn"), id = learn.mod, steps = LESSONS[id], n = steps.length;
+  const i = MODS.findIndex(m => m.id === id);
+  if(learn.step >= n){ renderLessonEnd(); return; }
+  const s = steps[learn.step];
+  if((readTo[id] ?? -1) < learn.step){ readTo[id] = learn.step; lsSet(LS.readTo, readTo); }
+  const body = blocks(s.b, new Set(), new Set(s.w));
+  v.innerHTML = `<div class="reader">
+    <div class="rhead"><button type="button" class="linkbtn" id="back-all">All lessons</button><span class="meta">Lesson ${i + 1} · step ${learn.step + 1} of ${n}</span></div>
+    <div class="dots" aria-hidden="true">${steps.map((_, k) => `<span class="${k <= learn.step ? "on" : ""}"></span>`).join("")}</div>
+    <article class="page">
+      <span class="eyebrow">${esc(MODS[i].name)}</span>
+      <h2>${esc(s.h)}</h2>
+      ${body}
+      ${s.w.length ? `<div class="words"><span class="eyebrow">Words from this step: tap one</span><div class="wordrow">${s.w.map(w => `<button type="button" class="word" data-term="${w}">${esc(G[w].label)}</button>`).join("")}</div></div>` : ""}
+    </article>
+    <div class="nav2"><button class="btn quiet" type="button" id="prev"${learn.step === 0 ? " disabled" : ""}>Back</button><button class="btn" type="button" id="next">${learn.step === n - 1 ? "Finish lesson" : "Next"}</button></div>
+  </div>`;
+  $("#back-all").addEventListener("click", closeLesson);
+  $("#prev").addEventListener("click", () => { if(learn.step > 0){ learn.step--; lsSet(LS.learn, learn); renderReader(); window.scrollTo(0, 0); } });
+  $("#next").addEventListener("click", () => { learn.step++; lsSet(LS.learn, learn); renderReader(); window.scrollTo(0, 0); });
+}
+function renderLessonEnd(){
+  const v = $("#v-learn"), id = learn.mod, i = MODS.findIndex(m => m.id === id);
+  const r = latestL(id);
+  const nextM = MODS[i + 1];
+  v.innerHTML = `<div class="reader">
+    <div class="rhead"><button type="button" class="linkbtn" id="back-all">All lessons</button><span class="meta">Lesson ${i + 1} · done</span></div>
+    <article class="page">
+      <h2>How did ${esc(MODS[i].name.toLowerCase())} go?</h2>
+      <p class="muted">Your answer helps Claude see which lessons need explaining again.</p>
+      <div class="rate3" role="group" aria-label="Rate this lesson">
+        <button class="r lost" type="button" data-l="lost">Still lost</button>
+        <button class="r partly" type="button" data-l="partly">Partly</button>
+        <button class="r clear" type="button" data-l="clear">Clear</button>
+      </div>
+      ${r ? `<p>You said: <span class="pill ${r.r}">${LLABEL[r.r]}</span></p>` : ""}
+      ${r && r.r !== "clear" ? `<p>Tell Claude which step lost you, for example 'lesson ${i + 1}, step 4 made no sense'. It will explain that part another way.</p>` : ""}
+    </article>
+    <div class="links">
+      <button class="btn" type="button" id="to-cards">Practise its ${idsOf(id).length} cards</button>
+      ${nextM ? `<button class="btn quiet" type="button" id="to-next">Next lesson: ${esc(nextM.name)}</button>` : ""}
+      <button class="btn quiet" type="button" id="again">Read it again</button>
+    </div></div>`;
+  $("#back-all").addEventListener("click", closeLesson);
+  v.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => {
+    const at = Date.now(), rr = b.dataset.l;
+    localL[id] = {r:rr, at}; lsSet(LS.lessons, localL);
+    saveDoc("lessons", {lesson:id, r:rr, at});
+    renderLessonEnd();
+  }));
+  $("#to-cards").addEventListener("click", () => { startDeck(id); setTab("cards"); });
+  const tn = $("#to-next"); if(tn) tn.addEventListener("click", () => openLesson(nextM.id, 0));
+  $("#again").addEventListener("click", () => openLesson(id, 0));
+}
+
+/* ---------------- cards ---------------- */
+let deckKey = lsGet(LS.deck, MODS[0].id);
+let shuffled = !!lsGet(LS.shuffle, false);
+let order = [], pos = 0, revealed = false, run = {knew:0, shaky:0, miss:0};
+function deckName(k){ return k === "shaky" ? "Shaky pile" : k === "all" ? "All" : (MOD[k] ? MOD[k].short : k); }
+function deckIds(k){ if(k === "all") return CARDS.map(c => c.id); if(k === "shaky") return shakyIds(); return idsOf(k); }
+function shuffleArr(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function startDeck(k){
+  deckKey = (k === "all" || k === "shaky" || MOD[k]) ? k : MODS[0].id; lsSet(LS.deck, deckKey);
+  order = deckIds(deckKey).slice(); if(shuffled) shuffleArr(order);
+  pos = 0; revealed = false; run = {knew:0, shaky:0, miss:0};
+  renderChips(); renderDeck();
+}
+function renderChips(){
+  const keys = MODS.map(m => m.id).concat(["shaky", "all"]);
+  $("#chips").innerHTML = keys.map(k => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === deckKey}">${esc(deckName(k))}<span class="c">${k === "shaky" ? shakyIds().length : deckIds(k).length}</span></button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => startDeck(b.dataset.k)));
+}
+function lastPill(id){ const l = latest(id); return l ? `<span class="pill ${l.r}">Last: ${LABEL[l.r]}</span>` : `<span class="pill">New</span>`; }
+function renderCardPill(){ const el = $("#lastpill"); if(el && order[pos]) el.innerHTML = lastPill(order[pos]); }
+function renderDeck(){
+  const box = $("#deck");
+  if(!order.length){
+    box.innerHTML = `<div class="box"><h3>${deckKey === "shaky" ? "The shaky pile is empty" : "No cards here"}</h3><p class="muted">${deckKey === "shaky" ? "Cards you mark Shaky or Missed collect here." : "Pick another deck."}</p><div class="links"><button class="btn sm" type="button" id="go-first">Open the first deck</button></div></div>`;
+    $("#go-first").addEventListener("click", () => startDeck(MODS[0].id));
+    return;
+  }
+  if(pos >= order.length){ renderDone(); return; }
+  const c = BY[order[pos]];
+  const used = new Set();
+  const q = link(esc(c.q), used);
+  const ans = revealed ? c.a.map(p => typeof p === "string" ? `<p>${link(p.replace(/<(?!\/?code>)/g, "&lt;"), used)}</p>` : `<pre class="code"><code>${esc(p.code)}</code></pre>`).join("") : "";
+  box.innerHTML = `<div class="stack">
+      <div class="deckbar"><span class="pos">${esc(deckName(deckKey))} · ${pos + 1} of ${order.length}</span>
+        <button type="button" class="linkbtn" id="shuf">${shuffled ? "Shuffle: on" : "Shuffle: off"}</button></div>
+      <article class="card" id="card" tabindex="0" aria-label="Flashcard. Tap to show the answer.">
+        <div class="cmeta"><span class="eyebrow">${esc(MOD[c.m].short)}</span><span id="lastpill">${lastPill(c.id)}</span></div>
+        <p class="cq">${q}</p>
+        ${revealed ? `<div class="ca">${ans}</div>` : `<p class="hint">Answer it in your head, then tap the card to check.</p>`}
+      </article>
+      ${revealed
+        ? `<div class="actions rate3" role="group" aria-label="Rate this card"><button class="r miss" type="button" data-r="miss">Missed</button><button class="r shaky" type="button" data-r="shaky">Shaky</button><button class="r knew" type="button" data-r="knew">Knew it</button></div>`
+        : `<div class="actions"><button class="r show" type="button" id="show">Show answer</button></div>`}
+      <div class="under"><button type="button" class="linkbtn" id="skip">Skip</button><button type="button" class="linkbtn" id="tolesson">Read the lesson</button></div>
+    </div>`;
+  $("#card").addEventListener("click", e => { if(e.target.closest(".term")) return; if(!revealed){ revealed = true; renderDeck(); } });
+  const sh = $("#show"); if(sh) sh.addEventListener("click", () => { revealed = true; renderDeck(); });
+  box.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => rate(b.dataset.r)));
+  $("#skip").addEventListener("click", () => { pos++; revealed = false; renderDeck(); });
+  $("#shuf").addEventListener("click", () => { shuffled = !shuffled; lsSet(LS.shuffle, shuffled); startDeck(deckKey); });
+  $("#tolesson").addEventListener("click", () => { setTab("learn"); openLesson(c.m, 0); });
+}
+function rate(r){
+  const id = order[pos]; if(!id || !LABEL[r]) return;
+  const at = Date.now();
+  local[id] = {r, at}; lsSet(LS.ratings, local);
+  run[r]++; pos++; revealed = false;
+  saveDoc("reviews", {card:id, m:BY[id].m, r, at});
+  renderDeck(); renderChips();
+}
+function renderDone(){
+  const i = MODS.findIndex(m => m.id === deckKey);
+  const nk = (i >= 0 && i < MODS.length - 1) ? MODS[i + 1].id : (shakyIds().length ? "shaky" : null);
+  const sh = shakyIds().length;
+  $("#deck").innerHTML = `<div class="box done">
+    <h3>${esc(deckName(deckKey))}: done</h3>
+    <div class="score"><span><b>${run.knew}</b>knew</span><span><b>${run.shaky}</b>shaky</span><span><b>${run.miss}</b>missed</span></div>
+    <p class="muted">${sh ? `${sh} card${sh === 1 ? "" : "s"} in the shaky pile. Run it again tomorrow.` : "Nothing in the shaky pile."}</p>
+    <div class="links">
+      ${nk && nk !== "shaky" ? `<button class="btn sm" type="button" id="nextlesson">Next lesson: ${esc(MOD[nk].name)}</button>` : ""}
+      ${sh ? `<button class="btn sm quiet" type="button" data-go="shaky">Run the shaky pile</button>` : ""}
+      <button class="btn sm quiet" type="button" data-go="${deckKey}">Go again</button>
+    </div></div>`;
+  $("#deck").querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => startDeck(b.dataset.go)));
+  const nl = $("#nextlesson"); if(nl) nl.addEventListener("click", () => { setTab("learn"); openLesson(nk, 0); });
+}
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){ closeSheet(); return; }
+  if(tab !== "cards" || e.altKey || e.ctrlKey || e.metaKey) return;
+  if(!order.length || pos >= order.length) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(!revealed && (e.key === " " || e.key === "Enter")){ e.preventDefault(); revealed = true; renderDeck(); return; }
+  if(revealed && ["1","2","3"].includes(e.key)){ e.preventDefault(); rate({"1":"miss","2":"shaky","3":"knew"}[e.key]); }
+});
+
+/* ---------------- words ---------------- */
+const SORTED = GLOSS.map(x => G[x[0]]).sort((a, b) => a.label.localeCompare(b.label));
+function renderWords(){
+  const q = ($("#wq").value || "").trim().toLowerCase();
+  const list = SORTED.filter(g => !q || g.label.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  $("#gl").innerHTML = list.length ? list.map(g => { const i = MODS.findIndex(m => m.id === g.lesson); return `<li><b>${esc(g.label)}</b><span>${esc(g.def)}</span><span class="meta">Lesson ${i + 1}: ${esc(MODS[i].name)}</span></li>`; }).join("")
+    : `<li class="muted">No word matches '${esc(q)}'. Try a shorter search.</li>`;
+}
+$("#wq").addEventListener("input", renderWords);
+
+/* ---------------- boot ---------------- */
+paintSave();
+renderLearn(); renderWords();
+startDeck(deckKey);
+setTab(tab);
+initDb();
+</script>

@@ -1,0 +1,396 @@
+# Offline System Atlas Topology for Job Search Workspace
+# Enforced by `python tools/atlas.py --check`:
+#   - 100% of `tools/*.py` must be placed in [[pillars]]
+#   - 100% of `.claude/skills/*` and `.agents/skills/*` directories must be placed in [[pillars]]
+#   - Zero unmapped tools, zero dead references, zero frozen external links
+
+schema_version = 1
+
+[[pillars]]
+id = "career-truth"
+name = "1. Career Truth, Evidence & Privacy"
+summary = "Fact ledger grounding, mechanical evidence scanning, approach graph (truth outward only), privacy guard, and workspace health."
+tools = [
+  "evidence_scan.py",
+  "approach_graph.py",
+  "privacy_check.py",
+  "workspace.py",
+]
+claude_skills = ["onboard", "brain"]
+agent_skills = []
+data_stores = [
+  "01-career-facts/fact-ledger.md",
+  "01-career-facts/evidence-inventory.toml",
+  "06-interview-prep/approach-graph.toml",
+]
+
+[[pillars]]
+id = "market-triage"
+name = "2. Market Discovery, Sponsorship & Ranking"
+summary = "Legal robots.txt-compliant job discovery, deduplication, multi-country sponsor lookup, permit gates, harvest analytics, and shortlist ranking."
+tools = [
+  "job_key.py",
+  "robots_check.py",
+  "rank_state.py",
+  "harvest.py",
+  "keyword_share.py",
+  "sponsorship.py",
+]
+claude_skills = ["market-setup", "scrape", "add-portal", "rank", "harvest"]
+agent_skills = [
+  "ats-boards-search",
+  "browser-careers-search",
+  "freehire-search",
+  "jobspy-search",
+  "linkedin-search",
+]
+data_stores = [
+  "07-markets/",
+  "08-search/seen_jobs.json",
+  "08-search/harvest/",
+]
+
+[[pillars]]
+id = "resume-pipeline"
+name = "3. Resume Pipeline, Templates & Positioning Lanes"
+summary = "5 ATS-native templates (Deedy, Harvard Serif, Executive Slate, Jake Classic, Europass), pure-Python ATS/OpenResume verification, DOCX export, cover letters, screening simulation, and opt-in Lane 2A/2B Retro-Architecture playbooks."
+tools = [
+  "build_resume.py",
+  "compile_toml.py",
+  "resume_check.py",
+  "docx_export.py",
+  "cover_letter.py",
+  "make_track.py",
+  "bullet_bank.py",
+  "wording_check.py",
+  "screen_sim.py",
+  "retro_engine.py",
+  "divergence.py",
+]
+claude_skills = [
+  "apply",
+  "resume-review",
+  "screen-sim",
+  "resume-compiler",
+  "retro-architect",
+  "scenario-studio",
+]
+agent_skills = [
+  "resume-compiler",
+  "retro-architect",
+  "scenario-studio",
+]
+data_stores = [
+  "02-resume/",
+  "03-applications/",
+  "04-playbooks/",
+  "templates/resume/",
+]
+
+[[pillars]]
+id = "applications-ops"
+name = "4. Applications, Workday Preflight & Outcomes"
+summary = "End-to-end application state machine, flow hooks, Workday sections[] form answers with owner='user' legal guards, PDF metadata hygiene, tracker outcomes, and gap-to-upskill loops."
+tools = [
+  "pipeline.py",
+  "flow_hook.py",
+  "workday_answers.py",
+  "tracker.py",
+  "gaps.py",
+]
+claude_skills = ["outcome", "upskill"]
+agent_skills = []
+data_stores = [
+  "03-applications/tracker.csv",
+  "05-upskilling/gap-tracker.md",
+  "01-career-facts/application-profile.json",
+]
+
+[[pillars]]
+id = "interview-study"
+name = "5. Interview Dojo, 12 Offline Decks & Prep Briefs"
+summary = "109 System Design cards, 11+ timed cases, 12 zero-Node offline lesson decks, 152 practice questions, 5 Sev-1 War Rooms, SM-2 spaced-repetition Dojo, question feed, and Submitted-PDF Consistency Briefs."
+tools = [
+  "sysdesign.py",
+  "lesson_deck.py",
+  "question_feed.py",
+  "dojo.py",
+  "study_hub.py",
+  "prep_brief.py",
+]
+claude_skills = [
+  "interview",
+  "mock-interview",
+  "study-plan",
+  "interview-feed",
+  "system-design",
+  "interview-dojo",
+]
+agent_skills = ["interview-dojo"]
+data_stores = [
+  "study/lessons/",
+  "study/system-design/",
+  "study/war-rooms/sev1-scenarios.md",
+  "06-interview-prep/",
+  "09-dashboard/workspace.db",
+]
+
+[[pillars]]
+id = "command-sync"
+name = "6. Command Center Dashboard, Atlas & Dual-Agent Sync"
+summary = "Zero-server 6-tab offline HTML dashboard, self-verifying System Atlas with portfolio Git telemetry, and optional local file-based sync bridge between Claude Code and Gemini CLI."
+tools = [
+  "atlas.py",
+  "dashboard.py",
+  "sync_bridge.py",
+]
+claude_skills = []
+agent_skills = []
+data_stores = [
+  "09-dashboard/dashboard.html",
+  "09-dashboard/sync-inbox/",
+  "09-dashboard/portfolio.toml",
+  "framework/atlas-map.toml",
+]
+
+[[cascades]]
+id = "C01"
+trigger = "Confirm, correct, or supersede a career fact"
+steps = [
+  "Update 01-career-facts/fact-ledger.md and matching knowledge base file",
+  "Update 01-career-facts/evidence-inventory.toml",
+  "Run python tools/evidence_scan.py check",
+  "Run python tools/approach_graph.py check",
+  "Check Used in applications and rebuild affected resumes",
+]
+
+[[cascades]]
+id = "C02"
+trigger = "Tailor and build a Lane 1 (verified) application resume"
+steps = [
+  "Run python tools/evidence_scan.py scan <app> before drafting",
+  "Build resume via python tools/build_resume.py <app>",
+  "Verify ATS & pure-Python OpenResume via python tools/resume_check.py <app>",
+  "Export DOCX via python tools/docx_export.py 03-applications/<app>/resume.tex",
+  "Run python tools/pipeline.py next <app> until all draft steps pass",
+]
+
+[[cascades]]
+id = "C03"
+trigger = "Create an opt-in Lane 2A or Lane 2B positioning draft"
+steps = [
+  "Scaffold playbook via python tools/retro_engine.py scaffold-retro <slug> --tech <Tech>",
+  "Compile TOML with --lane positioning-lab or --lane sandbox-architect via tools/compile_toml.py",
+  "Review auto-generated defense-packet.md before any recruiter screen",
+  "Keep non-[PROD] claims out of certified Workday forms (enforced by tools/workday_answers.py)",
+]
+
+[[cascades]]
+id = "C04"
+trigger = "Prepare a Workday / ATS form submission"
+steps = [
+  "Run python tools/workday_answers.py build <app>",
+  "Audit PDF metadata via python tools/workday_answers.py audit-pdf 03-applications/<app>/resume.pdf",
+  "Verify every owner='user' legal/sponsorship field personally before clicking Submit",
+  "Archive sent PDF via /outcome <company> applied",
+]
+
+[[cascades]]
+id = "C05"
+trigger = "Evaluate a posting for sponsorship & permit gates"
+steps = [
+  "Run python tools/sponsorship.py evaluate --company <Co> --text-file posting.md --registry 07-markets/<cc>/sponsors.json",
+  "Inspect bare-eligibility traps and source_host warnings",
+  "Apply explicit human override if recruiter confirms sponsorship via tools/sponsorship.py override",
+]
+
+[[cascades]]
+id = "C06"
+trigger = "Prepare for a scheduled interview round"
+steps = [
+  "Generate Submitted-PDF Consistency Brief via python tools/prep_brief.py <app> --stage tech",
+  "Generate JD-to-Deck study plan via python tools/study_hub.py --jd 03-applications/<app>/posting.md",
+  "Drill due SM-2 cards via python tools/dojo.py quiz --count 5",
+  "Run a timed System Design case or Sev-1 War Room via python tools/dojo.py case / war-room",
+]
+
+[[cascades]]
+id = "C07"
+trigger = "Capture a question asked in a real interview"
+steps = [
+  "Log question via python tools/dojo.py record-interview --company <Co> --round <stage> --question <Q>",
+  "Review updated study priority queue via python tools/question_feed.py next",
+  "Optionally push prep-signal envelope across agents via python tools/sync_bridge.py push",
+]
+
+[[cascades]]
+id = "C08"
+trigger = "Graduate a hands-on lab project to a confirmed skill"
+steps = [
+  "Push tested lab code to a remote repository",
+  "Record confirmed fact in 01-career-facts/fact-ledger.md",
+  "Close matching gap via python tools/gaps.py close <gap_id> --fact <F-xxx>",
+  "Stage lab-graduated sync envelope via python tools/sync_bridge.py graduate-lab --lab <slug>",
+]
+
+[[cascades]]
+id = "C09"
+trigger = "Build and validate offline study decks"
+steps = [
+  "Edit study/lessons/<deck>/deck.js",
+  "Run pure-Python validator & builder: python tools/lesson_deck.py build --all",
+  "Verify zero Node.js dependency and zero external frozen links via python tools/privacy_check.py",
+]
+
+[[cascades]]
+id = "C10"
+trigger = "Refresh the offline 6-tab Command Center dashboard"
+steps = [
+  "Run python tools/atlas.py --check",
+  "Run python tools/dashboard.py",
+  "Open 09-dashboard/dashboard.html locally in any browser (zero server required)",
+]
+
+[[cascades]]
+id = "C11"
+trigger = "Sync state across Claude Code and Gemini CLI"
+steps = [
+  "Inspect inbox via python tools/sync_bridge.py status",
+  "Stage verified envelope via python tools/sync_bridge.py stage --type <type> --target <agent> --id <domain:id>",
+  "Deliver via python tools/sync_bridge.py push and consume via pull",
+]
+
+[[cascades]]
+id = "C12"
+trigger = "Verify workspace integrity before committing a system change"
+steps = [
+  "Run python -m unittest discover -s tests -t .",
+  "Run python tools/atlas.py --check",
+  "Run python tools/lesson_deck.py check and python tools/sysdesign.py check",
+  "Run python tools/privacy_check.py (must print 'privacy check: clean')",
+]
+
+[[intents]]
+phrase = "Start onboarding and build my career knowledge base"
+command = "/onboard (or read .claude/skills/onboard/SKILL.md)"
+tool = "tools/workspace.py doctor"
+
+[[intents]]
+phrase = "Set up privacy protection before committing or sharing"
+command = "python tools/workspace.py init-privacy --terms \"Your Name,Your Employer,Your City\""
+tool = "tools/privacy_check.py"
+
+[[intents]]
+phrase = "Check which tool or agent workflow fits my current task"
+command = "python tools/workspace.py which \"<task>\""
+tool = "tools/workspace.py"
+
+[[intents]]
+phrase = "Research a new target country and its job boards"
+command = "/market-setup"
+tool = "tools/sponsorship.py"
+
+[[intents]]
+phrase = "Check if a company sponsors visas and inspect permit traps"
+command = "python tools/sponsorship.py evaluate --company \"<Co>\" --text-file posting.md"
+tool = "tools/sponsorship.py"
+
+[[intents]]
+phrase = "Get a 30-day cached company sponsorship dossier"
+command = "python tools/sponsorship.py research \"<Company>\" --country <cc>"
+tool = "tools/sponsorship.py"
+
+[[intents]]
+phrase = "Search job boards legally and dedupe seen postings"
+command = "/scrape"
+tool = "tools/job_key.py"
+
+[[intents]]
+phrase = "Rank new job postings against my profile"
+command = "/rank"
+tool = "tools/rank_state.py"
+
+[[intents]]
+phrase = "Scan all my confirmed evidence against a job posting"
+command = "python tools/evidence_scan.py scan <app>"
+tool = "tools/evidence_scan.py"
+
+[[intents]]
+phrase = "Build a 1-page ATS-native PDF resume from LaTeX"
+command = "python tools/build_resume.py <app>"
+tool = "tools/build_resume.py"
+
+[[intents]]
+phrase = "Compile a resume from structured TOML in Lane 1, 2A, or 2B"
+command = "python tools/compile_toml.py --profile <p> --bullets <b> --lane verified --out <dir>"
+tool = "tools/compile_toml.py"
+
+[[intents]]
+phrase = "Check resume ATS parsing, OpenResume text, font sizes, and AI tells"
+command = "python tools/resume_check.py <app>"
+tool = "tools/resume_check.py"
+
+[[intents]]
+phrase = "Export an ATS-safe DOCX matching my LaTeX resume"
+command = "python tools/docx_export.py 03-applications/<app>/resume.tex"
+tool = "tools/docx_export.py"
+
+[[intents]]
+phrase = "Write and audit a grounded 1-page cover letter (PDF + DOCX)"
+command = "python tools/cover_letter.py <app> --init && python tools/cover_letter.py <app>"
+tool = "tools/cover_letter.py"
+
+[[intents]]
+phrase = "Simulate recruiter Boolean search and HiredScore grading"
+command = "python tools/screen_sim.py --details <app>"
+tool = "tools/screen_sim.py"
+
+[[intents]]
+phrase = "Curate a Retro-Architecture playbook and Defense Packet for a target skill"
+command = "python tools/retro_engine.py scaffold-retro <slug> --tech <Tech>"
+tool = "tools/retro_engine.py"
+
+[[intents]]
+phrase = "Prepare Workday form answers, paste sheet, and PDF metadata audit"
+command = "python tools/workday_answers.py build <app>"
+tool = "tools/workday_answers.py"
+
+[[intents]]
+phrase = "Check remaining required steps for an application"
+command = "python tools/pipeline.py next <app>"
+tool = "tools/pipeline.py"
+
+[[intents]]
+phrase = "Record application submission, interview stages, or follow-ups"
+command = "/outcome <company> applied"
+tool = "tools/tracker.py"
+
+[[intents]]
+phrase = "Generate a Submitted-PDF Consistency Brief before an interview"
+command = "python tools/prep_brief.py <app> --stage tech"
+tool = "tools/prep_brief.py"
+
+[[intents]]
+phrase = "Map a job description to the 12 offline lesson decks and SD cases"
+command = "python tools/study_hub.py --jd 03-applications/<app>/posting.md"
+tool = "tools/study_hub.py"
+
+[[intents]]
+phrase = "Run spaced-repetition flashcards, timed SD cases, or Sev-1 War Rooms"
+command = "python tools/dojo.py quiz --count 5"
+tool = "tools/dojo.py"
+
+[[intents]]
+phrase = "Validate and build all 12 offline HTML lesson decks (pure Python)"
+command = "python tools/lesson_deck.py build --all"
+tool = "tools/lesson_deck.py"
+
+[[intents]]
+phrase = "Audit 100% tool/skill wiring and check local portfolio Git backups"
+command = "python tools/atlas.py --check && python tools/atlas.py --repos"
+tool = "tools/atlas.py"
+
+[[intents]]
+phrase = "Refresh the zero-server 6-tab Command Center HTML dashboard"
+command = "python tools/dashboard.py"
+tool = "tools/dashboard.py"

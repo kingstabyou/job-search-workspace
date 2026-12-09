@@ -1,0 +1,38 @@
+\documentclass{harvard-serif}
+
+% Fictional sample resume for the Harvard Serif template.
+% Replace with confirmed facts from 01-career-facts/ during /onboard and /apply.
+
+\begin{document}
+
+\resumeHeader
+  {Alex Example}
+  {Backend Software Engineer | Java, Spring Boot, PostgreSQL, REST APIs}
+  {Example City | \href{mailto:alex.example@example.com}{alex.example@example.com} | +00 000 000 0000 | \href{https://www.linkedin.com/in/alex-example}{linkedin.com/in/alex-example} | \href{https://github.com/alex-example}{github.com/alex-example}}
+
+\section{Work Experience}
+
+\roleHeading{Northwind Logistics}{Software Engineer}{Example City}{Jan 2022 - Present}
+\begin{resumeBullets}
+  \item Built a \textbf{Spring Boot} shipment tracking service merging carrier feeds into one timeline (\abt 2M parcels/month), letting support resolve inquiries from one screen instead of four.
+  \item Designed idempotent \textbf{REST APIs} for 12 partner warehouses, eliminating duplicate shipment records during network retries.
+  \item Migrated nightly reconciliation from cron scripts to scheduled \textbf{PostgreSQL} jobs with failure alerts, cutting manual morning checks from 60 minutes to 5.
+  \item Added \textbf{JUnit} and contract tests for carrier adapters in \textbf{GitHub Actions} on every pull request, plus a \textbf{Docker Compose} stack that starts all 6 services locally.
+\end{resumeBullets}
+
+\roleHeading{Contoso Retail}{Junior Developer}{Example City}{Jun 2019 - Dec 2021}
+\begin{resumeBullets}
+  \item Maintained a \textbf{Java} order-export batch job and fixed a heap memory leak so nightly runs finished reliably before store opening.
+  \item Built input validation and structured error messages for an internal pricing tool, removing a recurring weekly support ticket.
+  \item Created 8 \textbf{SQL} merchandising reports with documented rerun steps for operations analysts.
+\end{resumeBullets}
+
+\section{Technical Skills}
+\skillRow{Languages}{Java, SQL, Python, Bash}
+\skillRow{Backend \& APIs}{Spring Boot, REST APIs, Hibernate, JUnit}
+\skillRow{Databases \& DevOps}{PostgreSQL, Docker, GitHub Actions, Linux, Git}
+
+\section{Education}
+\eduHeading{Example University}{Bachelor of Science in Computer Science}{Example City}{Sep 2015 - May 2019}
+
+\end{document}

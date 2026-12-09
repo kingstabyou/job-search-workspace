@@ -19,11 +19,11 @@ const DECK = {
       "<b>Senior follow-ups:</b> 'How would you size that thread pool?', 'When would virtual threads not help?', 'How did you find the memory leak?'"
     ]},
     {h: "Answering honestly about versions", items: [
-      "Say which versions you've used in production exactly as your record shows, then what you've studied beyond that: 'In production I worked on Java 11. I've studied 17 to 25 and can explain records, sealed types and virtual threads, but I haven't shipped them.'",
+      "Say which versions you've used in production exactly as your record shows, then what you've studied beyond that: 'In production I worked on Java 8 and 11. I've studied 17 to 25 and can explain records, sealed types and virtual threads, but I haven't shipped them.'",
       "That answer is stronger than a vague 'yes, I know Java 21'. The follow-up questions find the difference anyway."
     ]}
   ],
-  desk: {h: "At a desk", p: "Ask Claude: <b>'quiz me on core Java'</b> or <b>'quiz me on concurrency'</b> for fresh questions with follow-ups, or <b>'run my bug-fix mock'</b> for broken snippets.", href: "", label: ""}
+  desk: {h: "At a desk", p: "Ask your AI assistant: <b>'quiz me on core Java'</b> or <b>'quiz me on concurrency'</b> for fresh questions with follow-ups, or <b>'run my bug-fix mock'</b> for broken snippets. The dense reference is the Java Language Recap page."}
 };
 
 const MODS = [

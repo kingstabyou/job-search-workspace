@@ -37,17 +37,23 @@ Most AI resume tools start from a job description and work backwards, which is h
 | Approach graph: talks, papers and other people's designs linked to your work for trade-offs, hindsight and drills | `brain` skill, `tools/approach_graph.py` | built |
 | Interview question feed: what interviews ask, ranked by demand x your gap | `interview-feed` skill, `tools/question_feed.py` | built |
 | System design coach: cards with answer keys, spaced review, timed cases, study page | `system-design` skill, `tools/sysdesign.py`, `study/system-design/` | built |
-| Lesson decks (teach from zero, then test), low-level design and round mocks | `study/lessons/`, `study/low-level-design/`, `study/round-mocks.md` | built |
+| Lesson decks (12 pure-Python zero-Node decks), 152 practice Qs, 5 Sev-1 War Rooms, SM-2 Active Dojo & Submitted-PDF Consistency Brief | `tools/lesson_deck.py`, `tools/dojo.py`, `tools/study_hub.py`, `tools/prep_brief.py` | built |
+| Five ATS-native templates (`deedy`, `harvard-serif`, `executive-slate`, `jake-classic`, `europass`), native `.docx` export, 1-page cover letter compiler & optional TOML compiler | `tools/docx_export.py`, `tools/cover_letter.py`, `tools/compile_toml.py` | built |
+| Opt-in Positioning Lanes (Lane 2A `positioning-lab` & Lane 2B `sandbox-architect`) with Retro-Architecture playbooks & Defense Packets | `framework/three-lanes.md`, `tools/retro_engine.py` | built (opt-in) |
+| Workday `sections[]` form answers, `owner="user"` legal lock, Lane 2B certified guard & PyMuPDF PDF metadata hygiene audit | `tools/workday_answers.py` | built |
+| Generic multi-country sponsorship intelligence (`permit_gate`, bare-eligibility trap, 30-day cached company research) | `tools/sponsorship.py` | built |
+| Zero-server 6-tab offline Command Center Dashboard, self-verifying System Atlas, Portfolio Git telemetry & optional Dual-Agent Sync Bridge | `tools/dashboard.py`, `tools/atlas.py`, `tools/sync_bridge.py`, `tools/workspace.py` | built |
 
 ## Quick start
 
-Requires [Claude Code](https://claude.com/claude-code) and Python 3.11+ (lesson decks also need Node.js). The search stage also needs [Bun](https://bun.sh); Indeed/Glassdoor search needs python-jobspy in its own virtual environment (see `.agents/skills/jobspy-search/SKILL.md`), and custom career sites need Chrome or Edge installed (`cd .agents/skills/browser-careers-search/cli && bun install`). The application stage builds resumes with XeLaTeX ([MiKTeX](https://miktex.org), [TeX Live](https://tug.org/texlive/) or MacTeX) and reads PDFs with PyMuPDF (`pip install pymupdf`) and, optionally, Poppler's `pdftotext` and pdf.js (`cd tools/pdfjs && bun install`, which adds an OpenResume-style parse to the checker).
+Requires **[Claude Code](https://claude.com/claude-code)** or **[Gemini CLI / Antigravity](../GEMINI.md)** and **Python 3.11+** (zero Node.js required for lesson decks or PDF OpenResume parsing!). Install `pip install pymupdf` (and optionally `python-docx` for `.docx` export). The optional search stage uses [Bun](https://bun.sh); Indeed/Glassdoor search needs python-jobspy in its own virtual environment (see `.agents/skills/jobspy-search/SKILL.md`), and custom career sites need Chrome or Edge installed (`cd .agents/skills/browser-careers-search/cli && bun install`). The application stage builds PDF resumes with XeLaTeX ([MiKTeX](https://miktex.org), [TeX Live](https://tug.org/texlive/) or MacTeX). Run `python tools/workspace.py doctor` to verify your setup.
 
 ```bash
 git clone <this repo> job-search-workspace
 cd job-search-workspace
-git config core.hooksPath hooks      # privacy check before every commit
-claude
+python tools/workspace.py doctor
+python tools/workspace.py init-privacy --terms "Your Name,Your Employer,Your City"
+claude   # or open in Gemini CLI / Antigravity (reads GEMINI.md)
 ```
 
 Then inside Claude Code:
@@ -211,7 +217,7 @@ When the mock bank is built:
 
 ## Your data stays yours
 
-Everything personal is written to `00-inbox/`, `01-career-facts/`, `02-resume/`, `03-applications/`, `05-upskilling/`, `06-interview-prep/`, `07-markets/` and `08-search/`, which are git-ignored except for their READMEs. Before every commit, `tools/privacy_check.py` blocks:
+Everything personal is written to `00-inbox/`, `01-career-facts/`, `02-resume/`, `03-applications/`, `04-playbooks/`, `05-upskilling/`, `06-interview-prep/`, `07-markets/`, `08-search/` and `09-dashboard/`, which are git-ignored except for their READMEs. Before every commit, `tools/privacy_check.py` blocks:
 
 - any file inside those folders, even if force-added
 - any email address that isn't a placeholder
@@ -286,10 +292,10 @@ decision-log.md                 decisions and dead ends between sessions (person
 01-career-facts/                knowledge base, ledger, profile, skills, targets (personal)
 02-resume/                      master resume (personal)
 03-applications/                tracker, review ledger, one folder per application (personal)
+04-playbooks/                   opt-in Retro-Architecture playbooks, manifests & domain scenarios (personal)
 05-upskilling/                  gap tracker, keywords, project plan, reports, sources (personal)
 06-interview-prep/              stories, mock bank, answer keys, log, approach graph, question feed, coach log (personal)
-07-markets/<cc>/                market research, employers, search plan per country (personal)
+07-markets/<cc>/                market research, employers, sponsor lists, search plan per country (personal)
 08-search/                      seen postings, saved texts, run reports (personal)
+09-dashboard/                   offline 6-tab HTML dashboard, SQLite Dojo DB, sync inbox, portfolio telemetry (personal)
 ```
-
-Folder numbers match the personal system this was extracted from; 04 (reference material) has no equivalent here.

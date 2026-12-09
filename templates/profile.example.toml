@@ -1,0 +1,32 @@
+# Fictional starter for optional structured TOML resume compilation (`tools/compile_toml.py`).
+# Copy into `02-resume/source/profile.toml` (git-ignored) and fill with your confirmed facts.
+
+[identity]
+name = "Alex Example"
+location = "Example City"
+email = "alex.example@example.com"
+phone = "+00 000 000 0000"
+linkedin_label = "linkedin.com/in/alex-example"
+linkedin_url = "https://www.linkedin.com/in/alex-example"
+github_label = "github.com/alex-example"
+github_url = "https://github.com/alex-example"
+
+[[employer]]
+id = "northwind"
+company = "Northwind Logistics"
+title = "Software Engineer"
+location = "Example City"
+dates = "Jan 2022 - Present"
+
+[[employer]]
+id = "contoso"
+company = "Contoso Retail"
+title = "Junior Developer"
+location = "Example City"
+dates = "Jun 2019 - Dec 2021"
+
+[[education]]
+school = "Example University"
+degree = "Bachelor of Science in Computer Science"
+location = "Example City"
+dates = "Sep 2015 - May 2019"

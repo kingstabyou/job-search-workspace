@@ -1,6 +1,6 @@
 # How the job search system works
 
-A Claude Code workspace that builds a career knowledge base by interview, finds job postings, decides which are worth applying to, builds a tailored resume for each that claims only true things, tracks everything after sending, prepares for interviews, and turns what postings ask for and the candidate can't claim into a learning plan.
+A Claude Code and Gemini CLI / Antigravity workspace that builds a career knowledge base by interview, finds job postings, decides which are worth applying to, builds a tailored resume for each (strictly Lane 1 verified by default, with opt-in Lane 2A/2B positioning playbooks), tracks everything after sending, prepares for interviews via 12 offline decks and an SM-2 Dojo, and turns what postings ask for and the candidate can't claim into a learning plan.
 
 Usage is in [`USAGE.md`](USAGE.md) and changing the system in [`CUSTOMIZING.md`](CUSTOMIZING.md) and [`../AGENTS.md`](../AGENTS.md); this document explains how the pieces fit and why. Examples use placeholders (`<company>_<role>`, `F-001`, `G-02`). It was extracted from a working personal system built on the open-source [ai-job-search](https://github.com/MadsLorentzen/ai-job-search) framework (MIT); files adapted from it say so at the top.
 
@@ -38,11 +38,12 @@ Every path through this flow (the intent that starts it, its steps, what must fo
 | `templates/resume/`: the resume template with a fictional sample; `templates/*.example.*`: fictional starting files for the personal stores | `03-applications/`: tracker, review ledger, one folder per application |
 | `tools/`: deterministic helpers, each with tests in `tests/` | `05-upskilling/`: gap tracker, keywords, project plan, reports, sources |
 | `hooks/pre-commit`: runs the privacy check; `.claude/settings.json`: the flow hooks | `06-interview-prep/`: stories, mock bank, answer keys, log, approach graph, question feed, coach log |
-| `study/`: shared study material (topic taxonomy, system design bank, lesson decks, mock keys) | |
-| | `07-markets/<cc>/`: market research, employers, search plan per country |
+| `study/`: shared study material (topic taxonomy, 152 practice Qs, system design bank, 12 offline lesson decks, 5 Sev-1 War Rooms, mock keys) | `04-playbooks/`: opt-in Retro-Architecture playbooks, manifests & scenarios |
+| | `07-markets/<cc>/`: market research, employers, sponsor lists, search plan per country |
 | | `08-search/`: seen postings, saved posting texts, run reports |
+| | `09-dashboard/`: offline 6-tab HTML dashboard, SQLite Dojo DB, optional sync inbox & portfolio telemetry |
 
-`tools/privacy_check.py` blocks any staged file inside a personal folder (even force-added), any non-placeholder email address, and any term in the git-ignored `.privacy-terms` (the candidate's name, employers, city).
+`tools/privacy_check.py` blocks any staged file inside a personal folder (`00-inbox/` through `09-dashboard/`, even force-added), any non-placeholder email address, API tokens, hardcoded user home paths, frozen external artifact links, and any term in the git-ignored `.privacy-terms` (the candidate's name, employers, city).
 
 ---
 
@@ -147,7 +148,12 @@ One folder per application: `03-applications/<company>_<role>/` (slug from `tool
 | `tools/make_track.py` | Generates track bases (one starting resume per kind of role) from the master and `02-resume/tracks.toml`: headline, optional summary, bullet order, skills-line order, job location; `--pick` names the track for a posting |
 | `tools/pipeline.py` | Every required step of an application or the master, read from the files on disk as done, missing, stale or waived; `run` does the mechanical ones, `next` prints the rest |
 | `tools/wording_check.py` | Machine-sounding words and sentence shapes, em dashes, ligatures and look-alike glyphs; used by the checker on every bullet and on cover letters |
-| `templates/resume/deedy/` | Modern Deedy, one page, Lato and Raleway; a fictional sample shows every macro |
+| `templates/resume/` | Five cross-platform ATS-native templates with fictional Alex Example samples: `deedy`, `harvard-serif`, `executive-slate`, `jake-classic`, and `europass` |
+| `tools/docx_export.py` & `tools/cover_letter.py` | Native `.docx` resume export and 1-page Palatino cover letter compiler (PDF + DOCX + `cover-check.md`) |
+| `tools/compile_toml.py` & `tools/retro_engine.py` | Optional structured TOML resume compiler (`Lane 1 / 2A / 2B`) plus Retro-Architecture playbook scaffolder & mandatory Defense Packet generator (`framework/three-lanes.md`) |
+| `tools/workday_answers.py` & `tools/sponsorship.py` | Workday `sections[]` form answers with `owner="user"` legal lock, Lane 2B certified form guard & PyMuPDF PDF metadata hygiene; multi-country sponsor lookup, `permit_gate`, bare-eligibility trap detector & 30-day cached company research |
+| `tools/dojo.py`, `tools/study_hub.py`, `tools/prep_brief.py` | SM-2 spaced-repetition Active Dojo, JD-to-12-deck Study Hub planner, and Submitted-PDF Consistency Brief |
+| `tools/atlas.py`, `tools/dashboard.py`, `tools/sync_bridge.py` | Self-verifying System Atlas (`framework/atlas-map.toml`), zero-server 6-tab Command Center HTML dashboard, portfolio Git telemetry, and optional local Claude <-> Gemini sync bridge |
 
 ---
 

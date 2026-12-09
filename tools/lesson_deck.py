@@ -1,82 +1,296 @@
 #!/usr/bin/env python3
-"""Lesson decks: phone-friendly courses that teach from zero, then test.
+"""Lesson decks: phone-friendly offline courses that teach from zero, then test.
 
-One deck = one folder under study/lessons/<name>/ holding deck.js (the content).
-The engine (study/lessons/_engine/template.html) is shared: Learn / Cards / Words tabs, tap-to-define terms,
-lesson ratings and card ratings saved to the artifact's db (`lessons`, `reviews`).
+Pure-Python validator & offline HTML compiler (ZERO Node.js runtime required!).
+One deck = one folder under `study/lessons/<name>/` holding `deck.js`.
+The shared engine (`study/lessons/_engine/template.html`) provides Learn / Cards / Words tabs,
+tap-to-define glossary terms, and local browser storage persistence.
 
-  python tools/lesson_deck.py check [name]     validate one deck or all of them
-  python tools/lesson_deck.py build <name>     check, then write study/lessons/<name>/index.html (open or publish that file)
-  python tools/lesson_deck.py list             decks, with step / term / card counts
-
-deck.js defines five constants (see study/lessons/README.md for the authoring rules):
-  DECK   {key, title, eyebrow, h1, search, intro:[html], more:[{h, items:[html]}], desk:{h, p, href, label}}
-  MODS   [{id, name, short, min, sum}]            lessons in teaching order
-  LESSONS {modId: [{h, b:[string | {ul:[]} | {ex:""} | {code:""}], w:[glossary ids]}]}
-  GLOSS  [[id, label, regex, plain meaning, modId, caseSensitive?]]
-  CARDS  [{id, m, q, a:[string | {code:""}]}]
+Usage:
+  python tools/lesson_deck.py list             list decks with lesson / step / term / card counts
+  python tools/lesson_deck.py check [name]     validate one deck or all decks (pure Python)
+  python tools/lesson_deck.py build <name>     validate, then compile study/lessons/<name>/index.html
+  python tools/lesson_deck.py build --all      validate and compile every deck offline
 """
-import json, pathlib, subprocess, sys
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import sys
+from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LESSONS = ROOT / "study" / "lessons"
 TEMPLATE = LESSONS / "_engine" / "template.html"
 
-NODE_CHECK = r"""
-const fs = require("fs");
-const src = fs.readFileSync(process.argv[1], "utf8");
-let d;
-try { d = new Function(src + ";return {DECK, MODS, LESSONS, GLOSS, CARDS};")(); }
-catch (e) { console.log(JSON.stringify({errors: ["deck.js does not run: " + e.message]})); process.exit(0); }
-const {DECK, MODS, LESSONS, GLOSS, CARDS} = d, errors = [], warn = [];
-for (const k of ["key", "title", "eyebrow", "h1", "search", "intro"]) if (!DECK[k]) errors.push("DECK." + k + " is missing");
-const mods = new Set(MODS.map(m => m.id)), gl = new Map();
-if (mods.size !== MODS.length) errors.push("duplicate lesson id in MODS");
-for (const g of GLOSS) {
-  if (gl.has(g[0])) errors.push("duplicate glossary id " + g[0]);
-  gl.set(g[0], g);
-  if (!mods.has(g[4])) errors.push("glossary " + g[0] + ": unknown lesson " + g[4]);
-  try { new RegExp("\b(?:" + g[2] + ")\b"); } catch (e) { errors.push("glossary " + g[0] + ": bad pattern"); }
-  if (!g[3] || g[3].length > 220) warn.push("glossary " + g[0] + ": meaning is empty or over 220 characters");
-}
-let steps = 0; const usedWords = new Set();
-for (const m of MODS) {
-  const ls = LESSONS[m.id];
-  if (!ls || !ls.length) { errors.push("lesson " + m.id + " has no steps"); continue; }
-  ls.forEach((s, i) => {
-    steps++;
-    if (!s.h || !Array.isArray(s.b) || !Array.isArray(s.w)) errors.push(m.id + " step " + (i + 1) + ": needs h, b and w");
-    (s.w || []).forEach(w => { usedWords.add(w); if (!gl.has(w)) errors.push(m.id + " step " + (i + 1) + ": word '" + w + "' is not in GLOSS"); });
-    const words = (s.b || []).map(b => typeof b === "string" ? b : b.ul ? b.ul.join(" ") : b.ex || "").join(" ").replace(/<[^>]+>/g, "").split(/\s+/).length;
-    if (words > 190) warn.push(m.id + " step " + (i + 1) + ": " + words + " words; split it (one idea per screen)");
-  });
-  if (!CARDS.some(c => c.m === m.id)) warn.push("lesson " + m.id + " has no cards");
-}
-for (const k of Object.keys(LESSONS)) if (!mods.has(k)) errors.push("LESSONS." + k + " is not in MODS");
-for (const g of GLOSS) if (!usedWords.has(g[0])) warn.push("glossary " + g[0] + " is never a step's word (w)");
-const ids = new Set();
-for (const c of CARDS) {
-  if (ids.has(c.id)) errors.push("duplicate card id " + c.id); ids.add(c.id);
-  if (!mods.has(c.m)) errors.push("card " + c.id + ": unknown lesson " + c.m);
-  if (!c.q || !Array.isArray(c.a) || !c.a.length) errors.push("card " + c.id + ": needs q and a");
-}
-console.log(JSON.stringify({errors, warn, key: DECK.key, title: DECK.title, eyebrow: DECK.eyebrow, h1: DECK.h1, search: DECK.search,
-  lessons: MODS.length, steps, terms: GLOSS.length, cards: CARDS.length}));
-"""
+
+class _JSLiteralParser:
+    """Pure-Python parser for deck.js top-level JS object/array literals."""
+
+    def __init__(self, src: str):
+        self.src = src
+        self.n = len(src)
+        self.pos = 0
+
+    def _skip_ws_and_comments(self) -> None:
+        s, n = self.src, self.n
+        while self.pos < n:
+            c = s[self.pos]
+            if c in " \t\r\n":
+                self.pos += 1
+            elif s.startswith("//", self.pos):
+                nl = s.find("\n", self.pos)
+                self.pos = n if nl == -1 else nl + 1
+            elif s.startswith("/*", self.pos):
+                end = s.find("*/", self.pos + 2)
+                if end == -1:
+                    raise ValueError("Unterminated /* comment")
+                self.pos = end + 2
+            else:
+                break
+
+    def _parse_string(self) -> str:
+        s, n = self.src, self.n
+        quote = s[self.pos]
+        self.pos += 1
+        out: list[str] = []
+        while self.pos < n:
+            c = s[self.pos]
+            self.pos += 1
+            if c == quote:
+                return "".join(out)
+            if c == "\\" and self.pos < n:
+                esc = s[self.pos]
+                self.pos += 1
+                mapping = {"n": "\n", "r": "\r", "t": "\t", "\\": "\\", '"': '"', "'": "'", "`": "`", "/": "/"}
+                if esc in mapping:
+                    out.append(mapping[esc])
+                elif esc == "u" and self.pos + 4 <= n:
+                    hex4 = s[self.pos : self.pos + 4]
+                    try:
+                        out.append(chr(int(hex4, 16)))
+                        self.pos += 4
+                    except ValueError:
+                        out.append("\\u")
+                elif esc == "\n":
+                    pass
+                else:
+                    out.append(esc)
+            else:
+                out.append(c)
+        raise ValueError(f"Unterminated string starting with {quote}")
+
+    def _parse_ident(self) -> str:
+        s, n = self.src, self.n
+        start = self.pos
+        while self.pos < n and (s[self.pos].isalnum() or s[self.pos] in "_$-"):
+            self.pos += 1
+        return s[start : self.pos]
+
+    def _parse_number(self) -> int | float:
+        m = re.match(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?", self.src[self.pos :])
+        if not m:
+            raise ValueError(f"Invalid number at offset {self.pos}")
+        self.pos += len(m.group(0))
+        txt = m.group(0)
+        return float(txt) if ("." in txt or "e" in txt.lower()) else int(txt)
+
+    def parse_value(self) -> Any:
+        self._skip_ws_and_comments()
+        if self.pos >= self.n:
+            raise ValueError("Unexpected EOF")
+        c = self.src[self.pos]
+        if c == "{":
+            return self._parse_object()
+        if c == "[":
+            return self._parse_array()
+        if c in ('"', "'", "`"):
+            return self._parse_string()
+        if c == "-" or c.isdigit():
+            return self._parse_number()
+        ident = self._parse_ident()
+        if ident == "true":
+            return True
+        if ident == "false":
+            return False
+        if ident in ("null", "undefined"):
+            return None
+        raise ValueError(f"Unexpected token {ident!r} at offset {self.pos}")
+
+    def _parse_array(self) -> list[Any]:
+        self.pos += 1
+        items: list[Any] = []
+        while True:
+            self._skip_ws_and_comments()
+            if self.pos < self.n and self.src[self.pos] == "]":
+                self.pos += 1
+                return items
+            items.append(self.parse_value())
+            self._skip_ws_and_comments()
+            if self.pos < self.n and self.src[self.pos] == ",":
+                self.pos += 1
+                continue
+            if self.pos < self.n and self.src[self.pos] == "]":
+                self.pos += 1
+                return items
+            raise ValueError(f"Expected ',' or ']' at offset {self.pos}")
+
+    def _parse_object(self) -> dict[str, Any]:
+        self.pos += 1
+        obj: dict[str, Any] = {}
+        while True:
+            self._skip_ws_and_comments()
+            if self.pos < self.n and self.src[self.pos] == "}":
+                self.pos += 1
+                return obj
+            c = self.src[self.pos]
+            if c in ('"', "'", "`"):
+                key = self._parse_string()
+            else:
+                key = self._parse_ident()
+                if not key:
+                    raise ValueError(f"Expected object key at offset {self.pos}")
+            self._skip_ws_and_comments()
+            if self.pos >= self.n or self.src[self.pos] != ":":
+                raise ValueError(f"Expected ':' after key {key!r} at offset {self.pos}")
+            self.pos += 1
+            obj[key] = self.parse_value()
+            self._skip_ws_and_comments()
+            if self.pos < self.n and self.src[self.pos] == ",":
+                self.pos += 1
+                continue
+            if self.pos < self.n and self.src[self.pos] == "}":
+                self.pos += 1
+                return obj
+            raise ValueError(f"Expected ',' or '}}' at offset {self.pos}")
 
 
-def decks():
+def parse_deck_js(src: str) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    p = _JSLiteralParser(src)
+    while p.pos < p.n:
+        p._skip_ws_and_comments()
+        if p.pos >= p.n:
+            break
+        m = re.match(r"(?:const|let|var)\s+(DECK|MODS|LESSONS|GLOSS|CARDS)\s*=", src[p.pos :])
+        if not m:
+            nxt = src.find("\n", p.pos)
+            p.pos = p.n if nxt == -1 else nxt + 1
+            continue
+        name = m.group(1)
+        p.pos += len(m.group(0))
+        out[name] = p.parse_value()
+        p._skip_ws_and_comments()
+        if p.pos < p.n and src[p.pos] == ";":
+            p.pos += 1
+    return out
+
+
+def decks() -> list[str]:
     return sorted(p.parent.name for p in LESSONS.glob("*/deck.js"))
 
 
-def check(name, quiet=False):
+def validate_deck(data: dict[str, Any]) -> dict:
+    errors: list[str] = []
+    warn: list[str] = []
+    for req in ("DECK", "MODS", "LESSONS", "GLOSS", "CARDS"):
+        if req not in data:
+            errors.append(f"Missing top-level constant {req}")
+    if errors:
+        return {"errors": errors, "warn": warn, "lessons": 0, "steps": 0, "terms": 0, "cards": 0}
+
+    deck, mods, lessons, gloss, cards = data["DECK"], data["MODS"], data["LESSONS"], data["GLOSS"], data["CARDS"]
+    for k in ("key", "title", "eyebrow", "h1", "search", "intro"):
+        if not deck.get(k):
+            errors.append(f"DECK.{k} is missing")
+
+    mod_ids: set[str] = set()
+    for m in mods:
+        mid = m.get("id", "")
+        if mid in mod_ids:
+            errors.append(f"duplicate lesson id in MODS: {mid}")
+        mod_ids.add(mid)
+
+    gl: dict[str, list] = {}
+    for g in gloss:
+        gid = g[0]
+        if gid in gl:
+            errors.append(f"duplicate glossary id {gid}")
+        gl[gid] = g
+        if g[4] not in mod_ids:
+            errors.append(f"glossary {gid}: unknown lesson {g[4]}")
+        try:
+            re.compile(r"\b(?:" + str(g[2]) + r")\b")
+        except re.error:
+            errors.append(f"glossary {gid}: bad pattern")
+        if not g[3] or len(str(g[3])) > 220:
+            warn.append(f"glossary {gid}: meaning is empty or over 220 characters")
+
+    steps = 0
+    used_words: set[str] = set()
+    for m in mods:
+        mid = m["id"]
+        ls = lessons.get(mid)
+        if not ls:
+            errors.append(f"lesson {mid} has no steps")
+            continue
+        for i, s in enumerate(ls, 1):
+            steps += 1
+            if not s.get("h") or not isinstance(s.get("b"), list) or not isinstance(s.get("w"), list):
+                errors.append(f"{mid} step {i}: needs h, b and w")
+            for w in s.get("w", []):
+                used_words.add(w)
+                if w not in gl:
+                    errors.append(f"{mid} step {i}: word '{w}' is not in GLOSS")
+            parts = []
+            for blk in s.get("b", []):
+                if isinstance(blk, str):
+                    parts.append(blk)
+                elif isinstance(blk, dict):
+                    parts.append(" ".join(str(x) for x in blk["ul"]) if "ul" in blk else str(blk.get("ex", "")))
+            wcnt = len(re.sub(r"<[^>]+>", " ", " ".join(parts)).split())
+            if wcnt > 190:
+                warn.append(f"{mid} step {i}: {wcnt} words; split it (one idea per screen)")
+        if not any(c.get("m") == mid for c in cards):
+            warn.append(f"lesson {mid} has no cards")
+
+    for k in lessons:
+        if k not in mod_ids:
+            errors.append(f"LESSONS.{k} is not in MODS")
+    for gid in gl:
+        if gid not in used_words:
+            warn.append(f"glossary {gid} is never a step's word (w)")
+
+    ids: set[str] = set()
+    for c in cards:
+        cid = c.get("id", "")
+        if cid in ids:
+            errors.append(f"duplicate card id {cid}")
+        ids.add(cid)
+        if c.get("m") not in mod_ids:
+            errors.append(f"card {cid}: unknown lesson {c.get('m')}")
+        if not c.get("q") or not isinstance(c.get("a"), list) or not c["a"]:
+            errors.append(f"card {cid}: needs q and a")
+
+    return {
+        "errors": errors, "warn": warn,
+        "key": deck.get("key", ""), "title": deck.get("title", ""),
+        "eyebrow": deck.get("eyebrow", ""), "h1": deck.get("h1", ""),
+        "search": deck.get("search", ""),
+        "lessons": len(mods), "steps": steps, "terms": len(gloss), "cards": len(cards),
+    }
+
+
+def check(name: str, quiet: bool = False) -> dict:
     path = LESSONS / name / "deck.js"
     if not path.exists():
         sys.exit(f"No deck at {path}")
-    out = subprocess.run(["node", "-e", NODE_CHECK, str(path)], capture_output=True, text=True, encoding="utf-8")
-    if out.returncode != 0 or not out.stdout.strip():
-        sys.exit(f"{name}: node failed: {out.stderr.strip()}")
-    r = json.loads(out.stdout)
+    try:
+        data = parse_deck_js(path.read_text(encoding="utf-8"))
+        r = validate_deck(data)
+    except Exception as exc:
+        r = {"errors": [f"deck.js parse error: {exc}"], "warn": [], "lessons": 0, "steps": 0, "terms": 0, "cards": 0}
     for e in r.get("errors", []):
         print(f"  ERROR {name}: {e}")
     if not quiet:
@@ -87,8 +301,8 @@ def check(name, quiet=False):
     return r
 
 
-def build(name):
-    r = check(name)
+def build(name: str) -> pathlib.Path:
+    r = check(name, quiet=True)
     if r.get("errors"):
         sys.exit(1)
     html = TEMPLATE.read_text(encoding="utf-8")
@@ -100,23 +314,29 @@ def build(name):
     html = html.replace("__DATA__", data)
     out = LESSONS / name / "index.html"
     out.write_text(html, encoding="utf-8", newline="\n")
-    print(f"Wrote {out.relative_to(ROOT)} ({len(html) // 1024} KB). Open it in a browser, or publish it as an artifact with a db so ratings are saved.")
+    print(f"Wrote {out.relative_to(ROOT)} ({len(html) // 1024} KB)")
+    return out
 
 
-def main():
+def main() -> int:
     a = sys.argv[1:]
     if not a or a[0] not in ("check", "build", "list"):
         sys.exit(__doc__)
     if a[0] == "build":
         if len(a) < 2:
-            sys.exit("build needs a deck name")
-        build(a[1])
-    else:
-        bad = False
-        for n in ([a[1]] if len(a) > 1 else decks()):
-            bad |= bool(check(n, quiet=(a[0] == "list")).get("errors"))
-        sys.exit(1 if bad else 0)
+            sys.exit("build needs a deck name or --all")
+        targets = decks() if a[1] == "--all" else [a[1]]
+        for t in targets:
+            build(t)
+        return 0
+    if a[0] == "list":
+        for name in decks():
+            check(name, quiet=True)
+        return 0
+    targets = [a[1]] if len(a) > 1 else decks()
+    bad = sum(bool(check(n).get("errors")) for n in targets)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

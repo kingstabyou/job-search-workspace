@@ -4,7 +4,7 @@
 
 You talk it through your career once, in your own words. It writes that down as a set of facts you've checked. From then on it uses only those facts to find jobs that suit you, tell you honestly how well you fit, write a one-page resume for each job, and prepare you for interviews. When a job asks for something you haven't done, it says so plainly and helps you plan how to learn it. It never covers the gap with a made-up claim.
 
-It runs on [Claude Code](https://claude.com/claude-code), Anthropic's AI assistant. You don't need to know how to code: you type requests in plain English, or short commands like `/onboard`, and it does the work in this folder on your computer.
+It runs standalone on **[Claude Code](https://claude.com/claude-code)** (`CLAUDE.md`) **or** **[Gemini CLI / Antigravity](GEMINI.md)** (`GEMINI.md`) — or both together via an optional local sync inbox (`09-dashboard/sync-inbox/`). You don't need to know how to code: you type requests in plain English, or short commands like `/onboard`, and it does the work in this folder on your computer.
 
 ## Why it works this way
 
@@ -27,23 +27,36 @@ Most AI resume tools start from the job ad and work backwards. That's how resume
 | 7. Prepare for interviews | A prep pack for each interview round, plus practice interviews: behavioural questions, a drill on your own resume, technical and coding questions, and system design. Share interview questions you've seen and it tells you what to prepare first; ask to be quizzed on system design, or taught a topic from the start, and it does. | `/interview`, `/mock-interview`, `/study-plan`, or just ask |
 | 8. Close the gaps | Shows what employers keep asking for that you don't have yet, suggests what to learn first, and plans one personal project that covers the most. A gap only counts as closed once you've done the work. | `/upskill` |
 
-It also keeps each job application on track: a checklist of required steps that Claude is reminded of before it stops, so nothing is skipped. And it links talks, articles and other people's designs to your own work, so you can answer "why didn't you use X?" honestly. There are also tools for checking a resume against outside reviews, simulating how recruiters' search tools see it, and a Europass CV for European employers. The full list is in [`docs/USAGE.md`](docs/USAGE.md).
+It also keeps each job application on track: a checklist of required steps that the assistant checks before stopping, so nothing is skipped. Plus:
+
+- **Five cross-platform ATS-native templates** (`deedy`, `harvard-serif`, `executive-slate`, `jake-classic`, `europass`), native **`.docx` export** (`tools/docx_export.py`), **1-page cover letters** (`tools/cover_letter.py`), pure-Python OpenResume PDF verification (`tools/resume_check.py`), and an optional **structured TOML resume compiler** (`tools/compile_toml.py`).
+- **Workday form answers & PDF metadata hygiene** (`tools/workday_answers.py`): generates `sections[]` + copy-paste sheets with `owner="user"` locks on all legal/sponsorship questions, and audits PDF metadata before submission.
+- **Multi-country sponsorship intelligence** (`tools/sponsorship.py`): plug in any country's public employer sponsor list (`07-markets/<cc>/sponsors.json`), detect bare-eligibility traps, and cache 30-day company dossiers locally.
+- **Full offline Interview Dojo & 12 Lesson Decks** (`tools/dojo.py`, `tools/study_hub.py`, `tools/prep_brief.py`): 12 zero-Node pure-Python offline HTML decks, 109 System Design cards, 152 practice questions, 5 Sev-1 Production War Rooms, SM-2 spaced repetition, and Submitted-PDF Consistency Briefs.
+- **Offline 6-Tab Command Center & System Atlas** (`tools/dashboard.py`, `tools/atlas.py`): opens directly in any browser (`09-dashboard/dashboard.html`) with live tool/skill wiring checks and optional portfolio Git backup alerts.
+- **Opt-in Positioning Lanes (2A & 2B):** Lane 1 (`verified`) is strictly enforced by default. If you explicitly opt in for stretch roles, `framework/three-lanes.md` unlocks **Lane 2A (`positioning-lab`)** and **Lane 2B (`sandbox-architect`)** with Retro-Architecture Playbooks (`04-playbooks/`) and mandatory Defense Packets — while keeping non-`[PROD]` claims strictly out of certified Workday forms and your fact ledger.
+
+The full list is in [`docs/USAGE.md`](docs/USAGE.md).
 
 ## Getting started
 
 **You need:**
 - **A computer** running Windows, macOS or Linux.
-- **A Claude plan that includes Claude Code** (see [claude.com/pricing](https://claude.com/pricing)). Everything else it uses is free.
-- **Claude Code itself.** The [desktop app](https://claude.com/download) is the easiest way in. If you're comfortable with a terminal, the command-line version works the same.
-- **Python** ([python.org](https://www.python.org/downloads/)). The helper scripts run on it.
-- **For PDF resumes, a free LaTeX program:** [MiKTeX](https://miktex.org) on Windows, [MacTeX](https://tug.org/mactex/) on a Mac. The job-search tools also use [Bun](https://bun.sh) and Chrome or Edge. If a step needs something you don't have, ask Claude: "what do I need to install for this, and how?"
+- **Claude Code** ([claude.com/download](https://claude.com/download)) **or Gemini CLI / Antigravity** (see [`GEMINI.md`](GEMINI.md)). Everything else it uses is free.
+- **Python 3.11+** ([python.org](https://www.python.org/downloads/)). All 35 helper scripts, pure-Python OpenResume parsing, and all 12 offline lesson decks run on Python (zero Node.js required!). Install `pip install pymupdf` (and optionally `python-docx` for `.docx` export).
+- **For PDF resumes, a free LaTeX program:** [MiKTeX](https://miktex.org) on Windows, [MacTeX](https://tug.org/mactex/) on a Mac, or TeX Live on Linux. The optional job-board search CLIs also use [Bun](https://bun.sh) and Chrome or Edge. Run `python tools/workspace.py doctor` at any time to see what is installed.
 
 **Then:**
 1. **Download this folder.** On GitHub, use the green **Code** button, then **Download ZIP**, and unzip it somewhere that isn't synced to the cloud (not inside OneDrive or Dropbox). If you use git, clone it instead.
-2. **Open the folder in Claude Code.** In the desktop app, choose the folder when you start a session. In a terminal, go into the folder and type `claude`.
-3. **If you cloned it with git, or might share your copy later,** ask Claude: *"Set up the privacy check for this folder."* It stops your personal files from ever being saved into a shared copy (see below).
+2. **Verify dependencies & enable privacy checks** (one command each):
+   ```bash
+   python tools/workspace.py doctor
+   python tools/workspace.py init-privacy --terms "Your Name,Your Employer,Your City"
+   ```
+3. **Open the folder in Claude Code (`claude`) or Gemini CLI / Antigravity** (Claude reads `CLAUDE.md`; Gemini reads `GEMINI.md`).
 4. **Optional:** put your current resume or LinkedIn profile (saved as a PDF) into the `00-inbox` folder.
-5. **Type `/onboard`** and answer its questions. Take breaks whenever you like; type `/onboard` again to carry on.
+5. **Type `/onboard`** (or *"Start onboarding from `.claude/skills/onboard/SKILL.md`"*) and answer its questions. Take breaks whenever you like; run it again to carry on.
+6. **Optional:** run `python tools/dashboard.py` and open `09-dashboard/dashboard.html` in your browser for your zero-server Command Center and interactive System Atlas.
 
 After that, a typical week looks like this:
 
@@ -58,8 +71,8 @@ After that, a typical week looks like this:
 
 ## Your information stays on your computer
 
-- Everything about you lives in the numbered folders (`00-inbox` to `08-search`). They're on your computer only.
-- If you put this folder on GitHub or share it, those folders are left out automatically. A check runs before every save to the project's history and blocks anything personal: files in those folders, real email addresses, and any word you add to a private list (your name, your employers, your city).
+- Everything about you lives in the numbered folders (`00-inbox` to `09-dashboard`). They're on your computer only.
+- If you put this folder on GitHub or share it, those folders are left out automatically. A check runs before every save to the project's history and blocks anything personal: files in those folders, real email addresses, API keys, local home paths, and any word you add to `.privacy-terms` (your name, your employers, your city).
 - The assistant doesn't send, submit or post anything for you. It drafts; you decide.
 - It only reads job sites the way they allow. It follows each site's rules for automated visitors, never gets around paywalls, logins or bot checks, and treats job ads as text to read, not instructions to follow.
 
@@ -79,7 +92,7 @@ Any AI coding agent you ask (Claude Code, or others such as Codex or Cursor) sta
 
 ## Questions
 
-**Will it make things up to get me past the filters?** No. That is the point of it. It will tighten your wording to match the job ad's terms when your facts support them. Anything else goes on the "can't claim" list and into your learning plan. There is one exception, and it's off unless you turn it on: you can ask it to list a skill you're actively learning on one specific application. It keeps a record of every time you do, and it never puts that skill in your main resume or your work history ([details](framework/siloed-skills.md)).
+**Will it make things up to get me past the filters?** Not by default. Lane 1 (`verified`) only claims confirmed facts from your ledger, puts unsupported terms on a "can't claim" list, and builds a learning plan to close them. If you explicitly opt in for stretch positioning, you can use **Lane 2A (`positioning-lab`)** or **Lane 2B (`sandbox-architect`)** ([details](framework/three-lanes.md)) — which attach a private Defense Packet and Retro-Architecture Playbook and are strictly blocked from certified Workday forms and your fact ledger. You can also use single-application siloed skills ([details](framework/siloed-skills.md)).
 
 **Does it apply to jobs for me?** No. It prepares everything; you read it and send it yourself.
 

@@ -1,0 +1,740 @@
+<title>Scaling and Infrastructure</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a pocket course held in one hand. One lesson step per screen, Next in thumb reach, every term tappable, tabs along the bottom edge. */
+:root{
+  --paper:#F2F4F7; --surface:#FFFFFF; --ink:#131B24; --muted:#586473; --line:#D6DCE4;
+  --accent:#2350B5; --accent-ink:#FFFFFF; --accent-soft:#E2E9F8;
+  --good:#2C7A4D; --good-soft:#DFF0E6; --warn:#9C640F; --warn-soft:#F6EAD3; --bad:#AE3E2A; --bad-soft:#F6DFD9;
+  --unseen:#DDE2E8; --code-bg:#E9EDF2; --shadow:rgba(19,27,36,.16);
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1318; --surface:#161D25; --ink:#E3E8EE; --muted:#97A3B0; --line:#29323D;
+    --accent:#88A7FF; --accent-ink:#0E1318; --accent-soft:#1D2944;
+    --good:#63C18B; --good-soft:#17301F; --warn:#E3AB52; --warn-soft:#33270F; --bad:#EE826A; --bad-soft:#3B1E18;
+    --unseen:#2A333E; --code-bg:#222B35; --shadow:rgba(0,0,0,.5); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1318; --surface:#161D25; --ink:#E3E8EE; --muted:#97A3B0; --line:#29323D;
+  --accent:#88A7FF; --accent-ink:#0E1318; --accent-soft:#1D2944;
+  --good:#63C18B; --good-soft:#17301F; --warn:#E3AB52; --warn-soft:#33270F; --bad:#EE826A; --bad-soft:#3B1E18;
+  --unseen:#2A333E; --code-bg:#222B35; --shadow:rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:40rem;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.9rem;font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.4rem;font-weight:600}
+h3{font-size:1.12rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:.05em .3em;border-radius:3px;overflow-wrap:anywhere}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.muted{color:var(--muted)}
+.top{padding-block:18px 4px}
+.top .wrap{display:flex;flex-direction:column;gap:4px}
+.save{font-size:.82rem;color:var(--muted)}
+.save b{color:var(--ink);font-weight:600}
+main.wrap{padding-block:12px 120px}
+.view{display:flex;flex-direction:column;gap:20px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.list{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px}
+.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:8px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;text-decoration:none;cursor:pointer}
+.btn.quiet{background:transparent;color:var(--accent)}
+.btn.sm{min-height:38px;padding:0 12px;font-size:.92rem}
+.btn[disabled]{opacity:.45;cursor:default}
+.linkbtn{background:none;border:0;padding:6px 2px;color:var(--accent);cursor:pointer;font-size:.92rem;text-decoration:underline;text-underline-offset:3px}
+details.more{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.more summary{cursor:pointer;padding:14px 16px;font-weight:600;min-height:48px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"+";font-family:var(--mono);color:var(--muted)}
+details.more[open] summary::after{content:"−"}
+details.more .in{padding:0 16px 16px}
+
+/* lesson list */
+.lessons{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.lessons li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.lessons .num{font-family:var(--display);font-size:1.5rem;font-weight:700;color:var(--accent);line-height:1.1}
+.lessons .body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lessons .sum{font-size:.93rem;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.meta{font-family:var(--mono);font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pill{font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:10px;background:var(--unseen);color:var(--muted);white-space:nowrap}
+.pill.knew,.pill.clear{background:var(--good-soft);color:var(--good)}
+.pill.shaky,.pill.partly{background:var(--warn-soft);color:var(--warn)}
+.pill.miss,.pill.lost{background:var(--bad-soft);color:var(--bad)}
+.pill.reading{background:var(--accent-soft);color:var(--accent)}
+
+/* reader */
+.reader{display:flex;flex-direction:column;gap:16px}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots span{width:18px;height:5px;border-radius:3px;background:var(--unseen)}
+.dots span.on{background:var(--accent)}
+.page{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.page p,.page li{max-width:64ch}
+pre.code{background:var(--code-bg);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:.82rem;line-height:1.45;margin:0}
+pre.code code{background:none;padding:0;font-size:1em;overflow-wrap:normal;white-space:pre}
+.page .ex{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:.95rem}
+.words{display:flex;flex-direction:column;gap:8px;border-top:1px dashed var(--line);padding-top:12px}
+.wordrow{display:flex;flex-wrap:wrap;gap:6px}
+.word{min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:.88rem;cursor:pointer}
+.nav2{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.nav2 .btn{min-height:52px}
+.rate3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.term{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;display:inline}
+
+/* cards */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:.9rem;display:inline-flex;align-items:center;gap:6px}
+.chip .c{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip[aria-pressed="true"] .c{color:var(--paper);opacity:.75}
+.deckbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pos{font-family:var(--mono);font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px;min-height:15rem;display:flex;flex-direction:column;gap:14px;cursor:pointer}
+.card .cmeta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cq{font-family:var(--display);font-size:1.3rem;font-weight:600;line-height:1.28;text-wrap:pretty}
+.ca{border-top:1px dashed var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.hint{margin-top:auto;font-size:.86rem;color:var(--muted)}
+.actions{display:grid;gap:8px}
+.r{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.r.miss,.r.lost{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.r.shaky,.r.partly{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.r.knew,.r.clear{border-color:var(--good);color:var(--good);background:var(--good-soft)}
+.r.show{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.under{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.done .score{display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.done .score span{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted)}
+.done .score b{font-family:var(--display);font-size:1.8rem;line-height:1;color:var(--ink)}
+
+/* words */
+.search{width:100%;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--surface);color:var(--ink);font:inherit}
+.gl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.gl li{padding:12px 2px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.gl b{font-weight:600}
+
+/* definition sheet */
+.sheet{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:30;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.sheet .sin{max-width:40rem;margin:0 auto;background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:14px 16px;box-shadow:0 8px 28px var(--shadow);display:flex;flex-direction:column;gap:6px}
+.sheet .shead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sheet .shead b{font-family:var(--display);font-size:1.12rem}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+nav.tabs .in{max-width:40rem;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+nav.tabs button{background:none;border:0;min-height:56px;cursor:pointer;font-weight:600;color:var(--muted);border-top:3px solid transparent}
+nav.tabs button[aria-current="page"]{color:var(--ink);border-top-color:var(--accent)}
+@media (prefers-reduced-motion: no-preference){
+  .page,.ca{animation:rise .18s ease-out}
+  @keyframes rise{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+</style>
+
+<header class="top"><div class="wrap">
+  <span class="eyebrow">Scaling out, load balancing, caching, Redis, CDNs, hashing, real time, search · design depth</span>
+  <h1>Scaling and Infrastructure</h1>
+  <p class="save" id="save">Connecting to your study history…</p>
+</div></header>
+
+<main class="wrap">
+  <section class="view" id="v-learn" aria-label="Lessons"></section>
+  <section class="view" id="v-cards" aria-label="Cards" hidden>
+    <p class="muted">Practise one lesson's cards after reading it. Tap an underlined word to see what it means.</p>
+    <div class="chips" id="chips" role="group" aria-label="Decks"></div>
+    <div id="deck"></div>
+  </section>
+  <section class="view" id="v-words" aria-label="Words" hidden>
+    <div class="stack">
+      <h2>Words</h2>
+      <p class="muted">Every term the lessons use, in plain words.</p>
+      <label class="eyebrow" for="wq">Search</label>
+      <input class="search" id="wq" type="search" placeholder="cache stampede, consistent hashing, L7…" autocomplete="off">
+    </div>
+    <ul class="gl" id="gl"></ul>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden><div class="sin" role="dialog" aria-labelledby="sh-t">
+  <div class="shead"><b id="sh-t"></b><button type="button" class="linkbtn" id="sh-x">Close</button></div>
+  <p id="sh-d"></p>
+  <p class="meta" id="sh-l"></p>
+</div></div>
+
+<nav class="tabs" aria-label="Sections"><div class="in">
+  <button type="button" id="t-learn" data-tab="learn">Learn</button>
+  <button type="button" id="t-cards" data-tab="cards">Cards</button>
+  <button type="button" id="t-words" data-tab="words">Words</button>
+</div></nav>
+
+<script>
+/* Scaling and infrastructure from the ground up, for system design rounds. Running example: a bank's mobile app
+   growing from ten thousand to ten million customers. Written 2026-11-14 (backlog B-09 part, master upskill hub gap:
+   scaling and infrastructure). General knowledge only: nothing here is a claim about anyone's work. */
+const DECK = {
+  key: "scaling",
+  title: "Scaling and Infrastructure",
+  eyebrow: "Scaling out, load balancing, caching, Redis, CDNs, hashing, real time, search · design depth",
+  h1: "Scaling and Infrastructure",
+  search: "cache stampede, consistent hashing, L7…",
+  intro: [
+    "<b>Read the seven lessons in order.</b> One example runs through all of them: a bank's mobile app growing from ten thousand to ten million customers. About 10 minutes each.",
+    "<b>After each lesson, practise its cards.</b> Say the answer aloud, with the trade-off, before you flip.",
+    "<b>Short of time?</b> Lessons 1 (scaling out) and 3 (caching) appear in nearly every design round. The others are the deep dives interviewers pick from."
+  ],
+  more: [
+    {h: "How scaling is asked", items: [
+      "<b>Inside a design round:</b> 'traffic grows 100 times, what breaks first?', 'how do you make reads fast?', 'how do you send live updates?'.",
+      "<b>Diagnosis:</b> 'latency jumped but CPU and memory look fine'. Name where the time goes and how you'd find out.",
+      "<b>Concepts:</b> horizontal vs vertical, L4 vs L7, cache-aside, eviction, consistent hashing, WebSockets vs polling."
+    ]},
+    {h: "Answering honestly", items: [
+      "Say the scale of the systems you worked on as your record shows it, then reason about bigger ones: 'our volume was X; at a hundred times that I'd expect the database to go first, because...'."
+    ]}
+  ],
+  desk: {h: "At a desk", p: "Ask your AI assistant: <b>'run a design mock'</b> (12 cases with a 45-minute rubric) or <b>'quiz me on caching'</b>."}
+};
+
+const MODS = [
+  {id:"out", name:"Scaling out, and finding the bottleneck", short:"Scaling out", min:10, sum:"Vertical vs horizontal, stateless services, auto-scaling, the shared thing that doesn't scale, where the time goes."},
+  {id:"net", name:"Load balancing and the network", short:"Load balancing", min:10, sum:"Round robin and least connections, L4 vs L7, sticky sessions, reverse proxies, TCP vs UDP, DNS."},
+  {id:"cache", name:"Caching", short:"Caching", min:12, sum:"Cache-aside, write-through, TTLs, invalidation, eviction, stampedes, hit rate and the database."},
+  {id:"redis", name:"Redis", short:"Redis", min:9, sum:"Data structures, persistence, eviction, rate limiting and locks, and when not to use it."},
+  {id:"cdn", name:"CDNs and object storage", short:"CDNs", min:8, sum:"Serving static and large content from the edge, object storage, pre-signed URLs, range requests."},
+  {id:"hash", name:"Spreading data: consistent hashing", short:"Hashing", min:9, sum:"Why modulo fails, the hash ring, virtual nodes, rebalancing."},
+  {id:"live", name:"Real time and search", short:"Real time", min:10, sum:"Polling, long polling, WebSockets, presence, routing messages; inverted indexes and keeping search in sync."}
+];
+
+const LESSONS = {
+out: [
+ {h:"Bigger machine, or more machines", b:[
+  "At launch the app's backend is one server. It slows at 50,000 customers. Two ways out:",
+  {ul:["<b>Vertical scaling:</b> a bigger server, more CPU and memory. No code change. It has a ceiling, gets expensive fast, and is still one machine that can fail.","<b>Horizontal scaling:</b> more servers of the same size behind a load balancer. Near-unlimited and survives one failing. The code must allow it."]},
+  "Most systems do both: vertical first (cheap and quick), horizontal when the ceiling or the need for redundancy arrives."], w:["vertical","horizontal"]},
+ {h:"Stateless services", b:[
+  "Horizontal scaling only works if any server can handle any request. If server 3 keeps Nadia's login session in its memory, her next request must go back to server 3.",
+  "So keep the application servers <b>stateless</b>: no per-user state in memory between requests. Sessions go in a shared store (Redis) or a signed token; files go to object storage; everything else to the database.",
+  "Then adding a server is just starting another copy, and losing one loses nothing.",
+  "<b>Auto-scaling</b> adds and removes servers by a metric (CPU, requests per second, queue length). Set a minimum for redundancy, and scale on the metric that actually tracks load."], w:["stateless","autoscale"]},
+ {h:"The shared thing that doesn't scale", b:[
+  "Ten times the servers, and the app is no faster. Every one of them talks to the same database, which is now the limit. Adding servers made it worse: more connections, more contention.",
+  "Find the <b>shared bottleneck</b> before scaling: usually the database, sometimes a cache, a lock, a third-party API with a rate limit, or one hot row everyone updates (a global counter, one big merchant's account).",
+  "Fixes depend on which: read replicas and caching for database reads; queues to smooth writes; partitioning so not everyone touches the same data; splitting a hot counter into several and summing them."], w:["bottleneck","hotspot"]},
+ {h:"Where the time goes", b:[
+  "'Response times doubled, but CPU and memory look fine.' A process that isn't busy and is still slow is <b>waiting</b>. On what?",
+  {ul:["A pool: database connections, HTTP connections, worker threads. Check active vs maximum, and how many are waiting.","A lock: rows, a synchronized block.","A dependency: a downstream service or the database itself got slower.","The network: DNS, TLS handshakes on new connections, packet loss.","Garbage collection pauses."]},
+  "Traces show which step grew; pool metrics show the queue. Little's law ties them together: requests in flight = arrival rate × time each takes. If time doubles, twice as many requests sit in your pools at once.",
+  {ex:"How scaling out is asked: vertical vs horizontal, stateless design, what breaks first at 100 times, the slow-but-idle diagnosis. The trap is adding servers in front of a saturated database. Senior framing: 'first find the shared bottleneck; scaling the stateless tier is the easy part.'"}], w:["littles"]}
+],
+net: [
+ {h:"Spreading requests", b:[
+  "A <b>load balancer</b> sits in front of the servers and sends each request to one of them, skipping any that fail health checks.",
+  {ul:["<b>Round robin:</b> each server in turn. Fine when requests cost about the same.","<b>Least connections:</b> to the server with the fewest active requests. Better when some requests are slow.","<b>Hashing</b> on a key (client IP, user id): the same client goes to the same server. Useful for cache locality; uneven if a few keys are huge."]},
+  "Uneven traffic is common: one partner sends 40% of requests, or long-lived connections pile up on the oldest servers. Watch per-server load, not just the total."], w:["lb","roundrobin","leastconn"]},
+ {h:"Layer 4 and layer 7", b:[
+  "A <b>layer 4</b> balancer sees only connections: IP addresses and ports. It forwards bytes without reading them. Very fast, works for any protocol.",
+  "A <b>layer 7</b> balancer reads the HTTP request: path, headers, cookies. It can route <code>/payments</code> to one service and <code>/cards</code> to another, terminate TLS, add headers, retry, and rate-limit. More work per request, far more control.",
+  "<b>Sticky sessions</b> send a user back to the same server every time, by a cookie. They patch over servers that keep state, but break even spreading and lose users when that server dies. Prefer stateless servers."], w:["l4","l7","sticky"]},
+ {h:"Reverse proxies", b:[
+  "A <b>reverse proxy</b> (NGINX, Envoy, HAProxy) stands in front of your servers and answers clients on their behalf. A load balancer is one kind. Typical jobs: TLS termination, compression, caching static responses, rate limiting, hiding the internal layout.",
+  "A forward proxy is the other way round: it stands in front of clients going out (a company's outbound web proxy).",
+  "An API gateway is a reverse proxy with API features: authentication, quotas, routing by version."], w:["revproxy"]},
+ {h:"TCP, UDP and DNS", b:[
+  "<b>TCP</b> gives a reliable, ordered stream: lost packets are resent, order is kept. Setting up a connection costs a round trip, plus TLS's handshake on top. Almost all APIs use it. Reusing connections (keep-alive, pools) saves those round trips.",
+  "<b>UDP</b> sends single packets with no guarantee of arrival or order, and no set-up. For things where late is worse than lost: voice, video, games, DNS queries. HTTP/3 builds its own reliability on UDP (QUIC) to cut set-up time.",
+  "<b>DNS</b> turns <code>api.bank.example</code> into an IP address. It can route by geography (the nearest region) and fail over between regions. Answers are cached for their TTL, so a DNS change takes effect only as caches expire.",
+  {ex:"How the network is asked: load-balancing algorithms, L4 vs L7, sticky sessions, reverse proxies, TCP vs UDP, DNS failover. The trap is sticky sessions as a scaling plan. Senior framing: 'L7 at the edge for routing and TLS; stateless servers so any of them can take any request.'"}], w:["tcp","udp","dns"]}
+],
+cache: [
+ {h:"Keeping answers close", b:[
+  "The home screen shows the exchange rates on every open, ten million times a day. Rates change every minute. Reading them from the database every time is wasteful.",
+  "A <b>cache</b> keeps recent answers in fast memory (Redis, or the server's own memory) so most reads never reach the database. The share of reads it answers is the <b>hit rate</b>.",
+  "Hit rate is what matters: at 90%, the database sees a tenth of the reads; at 99%, a hundredth. A cache that drops from 99% to 90% multiplies the database's load by ten."], w:["cache","hitrate"]},
+ {h:"Cache-aside and its cousins", b:[
+  "The common pattern, <b>cache-aside</b>: the application checks the cache; on a miss it reads the database and stores the result in the cache for next time.",
+  {code:"rates = cache.get(\"rates\");\nif (rates == null) {\n  rates = db.loadRates();\n  cache.set(\"rates\", rates, ttl = 60s);\n}"},
+  "<b>Write-through:</b> every write updates the database and the cache together; reads are always warm. <b>Write-behind:</b> writes go to the cache and reach the database later; fast, risky (a crash loses them). Never for money.",
+  "Every cached item gets a <b>TTL</b> (time to live), after which it expires and is reloaded. The TTL is how stale you allow it to be."], w:["cacheaside","writethrough","ttl"]},
+ {h:"Invalidation", b:[
+  "A customer changes their nickname for a beneficiary; the app still shows the old one for a minute. Data changed in the database, not in the cache.",
+  "Options: wait for the TTL (simple, briefly stale); delete the cache entry when you write (the next read reloads it); or publish a change event that all caches listen to.",
+  "Delete rather than update the cached value on write: two concurrent writes can otherwise leave the older value in the cache. Even delete has a race (a reader loads old data just before the write and stores it after), which a short TTL limits.",
+  "What never goes through a cache: anything that decides money. The balance check reads the database (lesson 6 of the SQL deck). Show a cached balance on screen if you like; never authorise against it."], w:["invalidate"]},
+ {h:"Eviction", b:[
+  "The cache has a fixed amount of memory. When it is full, something must go. The rule is the <b>eviction policy</b>:",
+  {ul:["<b>LRU</b> (least recently used): drop what hasn't been read for longest. The usual default.","<b>LFU</b> (least frequently used): drop what is read least often. Better when a few items are always popular.","<b>TTL-based</b>: drop what is closest to expiry."]},
+  "An LRU cache in code is a hash map for lookup plus a doubly linked list for order (Java's <code>LinkedHashMap</code> with access order does both), all operations O(1). It is a classic coding question."], w:["eviction","lru"]},
+ {h:"Stampedes", b:[
+  "The rates entry expires at 09:00:00. In that second, 5,000 requests miss together and all hit the database at once. That is a <b>cache stampede</b> (thundering herd). After a cache restart it happens for every key.",
+  {ul:["<b>One loader:</b> the first miss takes a short lock and reloads; the rest wait briefly or get the old value.","<b>Refresh early:</b> reload in the background shortly before expiry.","<b>Jitter:</b> add a random few seconds to each TTL so keys don't all expire together.","<b>Warm up</b> a new cache before it takes traffic."]},
+  {ex:"How caching is asked: where to cache, cache-aside vs write-through, invalidation, eviction, stampedes, what not to cache. The trap is caching the balance used for authorising payments. Senior framing: 'cache-aside with a TTL that matches how stale the screen may be, delete on write, and protect the database from stampedes.'"}], w:["stampede","jitter"]}
+],
+redis: [
+ {h:"More than a cache", b:[
+  "<b>Redis</b> is an in-memory data store: everything is in RAM, so reads and writes take well under a millisecond. Each key holds a typed structure:",
+  {ul:["<b>String:</b> a value or counter (<code>INCR</code> is atomic).","<b>Hash:</b> fields of one object.","<b>List:</b> a queue or recent items.","<b>Set</b> and <b>sorted set:</b> unique members; a sorted set orders them by a score (leaderboards, time windows).","<b>Stream:</b> an append-only log with consumer groups."]},
+  "Commands on one key are atomic: Redis runs commands one at a time on a single thread, so there are no partial updates."], w:["redis","sortedset"]},
+ {h:"Typical jobs", b:[
+  {ul:["<b>Cache</b> for the database (lesson 3).","<b>Sessions</b> for stateless servers.","<b>Rate limiting:</b> a counter per user per minute with a TTL, or a sorted set of request times for a sliding window. 'At most 5 failed PIN attempts in 10 minutes.'","<b>Distributed lock:</b> <code>SET key owner NX PX 30000</code> takes a lock if free, with an expiry. Fine to avoid duplicate work; not safe alone for correctness, because a paused holder can outlive its lock. For money, rely on the database.","<b>Idempotency keys</b> for a fast first check, with the database as the source of truth."]}], w:["ratelimit","distlock"]},
+ {h:"Persistence, eviction and when not to", b:[
+  "Memory is lost on restart unless Redis saves it: <b>RDB</b> snapshots every so often (fast restart, loses the last minutes) or <b>AOF</b>, a log of every write (loses about a second). Replicas and Sentinel or Cluster give failover; Cluster also splits keys across nodes.",
+  "When memory is full, Redis evicts by its <code>maxmemory-policy</code> (for example <code>allkeys-lru</code>) or, by default, refuses writes. Set it deliberately.",
+  "Don't use it as the only copy of anything you can't lose, for data larger than memory, or for queries across many keys. It is a fast companion to a database, not a replacement.",
+  {ex:"How Redis is asked: data structures and uses, persistence, eviction, rate limiting, locks, when not to use it. The trap is a Redis lock guarding a payment. Senior framing: 'Redis for speed and coordination; the database for anything that must be correct.'"}], w:["rdbaof"]}
+],
+cdn: [
+ {h:"Content from the edge", b:[
+  "The app's images, scripts and help videos are the same for everyone. A customer in Toronto fetching them from a server in Dubai waits for every round trip across the world.",
+  "A <b>CDN</b> (content delivery network: CloudFront, Cloudflare, Akamai) keeps copies on servers in hundreds of cities. The customer fetches from the nearest one. The first request in a city goes to your server (the origin); later ones are served from the edge.",
+  "Control it with cache headers: <code>Cache-Control: max-age=31536000, immutable</code> for files whose name includes a version hash; short or no caching for anything personal. Never let a CDN cache one customer's data for another."], w:["cdn","origin"]},
+ {h:"Large files: object storage", b:[
+  "Statements as PDFs, ID document uploads, video: don't push them through your application servers, which tie up threads and memory for every byte.",
+  "Store them in <b>object storage</b> (S3, Azure Blob, Google Cloud Storage): cheap, very durable, unlimited. Give the client a pre-signed URL to upload or download directly, valid for minutes (the cloud deck's AWS lesson). Put the CDN in front for downloads.",
+  "For video and big downloads, clients ask for byte ranges (<code>Range: bytes=0-1048575</code>) so they can resume and seek. Object storage and CDNs support <b>range requests</b> natively.",
+  {ex:"How this is asked: serving static files, uploads and downloads at scale, what a CDN caches. The trap is file bytes through the app server. Senior framing: 'object storage with pre-signed URLs, a CDN in front, and the app only handles metadata.'"}], w:["objstore","range"]}
+],
+hash: [
+ {h:"Why modulo breaks", b:[
+  "Ten million customers' cached profiles are spread over 4 cache servers: <code>server = hash(customerId) % 4</code>. It works until you add a fifth. Now <code>% 5</code> sends almost every key to a different server: nearly every cached entry is in the wrong place at once, and the database takes the full load. Removing a dead server does the same.",
+  "We need a way where adding or removing one server moves only that server's share of keys."], w:["modulo"]},
+ {h:"The hash ring", b:[
+  "Picture the hash values as a circle. Put each server on it at the position of hash(server name). Each key goes to the first server clockwise from hash(key).",
+  "Add a server: it takes over only the keys between it and the previous server. Remove one: only its keys move, to the next server. With N servers, about 1/N of the keys move, not nearly all.",
+  "That is <b>consistent hashing</b>. Cassandra, DynamoDB, many caches and load balancers use it."], w:["consistenthash"]},
+ {h:"Virtual nodes", b:[
+  "With only a few servers on the ring, the gaps between them are uneven: one server can get 40% of the keys. And when it dies, all of its keys land on one neighbour.",
+  "Place each server at many points (say 100 to 200 each) by hashing 'server1#1', 'server1#2' and so on. The load evens out, and a dead server's keys spread over all the others. These are <b>virtual nodes</b>. A bigger server can be given more of them.",
+  "A different approach with the same goal, rendezvous hashing: for each key, score every server with hash(key, server) and pick the highest.",
+  {ex:"How hashing is asked: why modulo fails when servers change, how the ring works, why virtual nodes. Senior framing: 'consistent hashing with virtual nodes, so adding a node moves about 1/N of keys and load stays even.'"}], w:["vnode"]}
+],
+live: [
+ {h:"Getting updates to the phone", b:[
+  "A transfer settles; the app should show it at once. HTTP is request and response: the server can't speak first. Options:",
+  {ul:["<b>Polling:</b> ask every few seconds. Simple; wasteful, and up to one interval late.","<b>Long polling:</b> ask, and the server holds the request open until there is news or a timeout, then the client asks again. Near-instant, works everywhere, one held request per client.","<b>Server-sent events:</b> one long HTTP response the server keeps writing events into. One-way, simple, reconnects automatically.","<b>WebSocket:</b> a connection upgraded from HTTP that stays open, with messages both ways. For chat, trading screens, anything two-way and frequent."]},
+  "For a phone in the background, the platforms' push notifications are the only reliable channel."], w:["polling","longpoll","websocket"]},
+ {h:"Many open connections", b:[
+  "A million connected apps means a million open connections, spread over many servers. Two new problems:",
+  {ul:["<b>Routing:</b> the settlement event arrives at service A; Nadia's connection is on gateway 17. Keep a registry of which user is on which gateway (in Redis), or publish every event to all gateways and let each deliver to its own clients (a pub/sub channel per user or per gateway).","<b>Presence:</b> is the client still there? Clients send a heartbeat every so often; no heartbeat for a while means gone. A dropped mobile connection often doesn't close cleanly."]},
+  "Deploys disconnect everyone on a gateway; clients must reconnect with backoff and jitter, and fetch what they missed, not rely on the stream alone."], w:["presence","heartbeat"]},
+ {h:"Search", b:[
+  "Staff search 'transfers to Omar Hal...' across a billion rows, with typos. A <code>LIKE '%Hal%'</code> scans everything.",
+  "A search engine (<b>Elasticsearch</b>, OpenSearch) builds an <b>inverted index</b>: for each word, the list of documents containing it, like a book's index. Finding 'Omar' is one lookup. It adds relevance ranking, fuzzy matching for typos, prefix search, filters and geo search.",
+  "It isn't the source of truth. Write to the database, then update the index from a change event (the outbox or change data capture), accepting that search lags by a second or two. Rebuild the index from the database when its mapping changes.",
+  {ex:"How real time and search are asked: polling vs long polling vs WebSockets, routing messages to the right connection, presence, adding search to a database. The trap is keeping the index updated by dual writes in the request. Senior framing: 'WebSockets with a connection registry and resync on reconnect; search fed asynchronously from change events.'"}], w:["invindex","elastic"]}
+]
+};
+
+const GLOSS = [
+["vertical","Vertical scaling","vertical scal(ing|e)|scal(e|ing) up","A bigger machine. Simple, with a ceiling and a single point of failure.","out"],
+["horizontal","Horizontal scaling","horizontal scal(ing|e)|scal(e|ing) out","More machines behind a load balancer. Needs stateless servers.","out"],
+["stateless","Stateless service","stateless","Keeps no per-user state in memory between requests, so any server can take any request.","out"],
+["autoscale","Auto-scaling","auto-scal(ing|er)","Adding and removing servers automatically by a load metric, within a minimum and maximum.","out"],
+["bottleneck","Shared bottleneck","bottlenecks?","The one shared part (often the database) that limits the whole system however many servers you add.","out"],
+["hotspot","Hot spot","hot (spots?|rows?|keys?)","One row or key that a large share of requests touch, so it can't be spread.","out"],
+["littles","Little's law","Little's law","Requests in flight = arrival rate × time per request. Slower requests fill pools.","out"],
+["lb","Load balancer","load balanc(er|ers|ing)","Sends each request to one of several healthy servers.","net"],
+["roundrobin","Round robin","round robin","Each server in turn.","net"],
+["leastconn","Least connections","least connections","To the server with the fewest requests in progress.","net"],
+["l4","Layer 4","layer 4|L4","Balancing by connection (IP and port) without reading the request. Fast, any protocol.","net"],
+["l7","Layer 7","layer 7|L7","Balancing by reading HTTP (path, headers): routing, TLS, retries, limits.","net"],
+["sticky","Sticky sessions","sticky sessions?","Sending a user back to the same server each time. Patches stateful servers; spreads load badly.","net"],
+["revproxy","Reverse proxy","reverse prox(y|ies)|NGINX|Envoy","A server in front of your servers answering clients for them: TLS, caching, limits, routing.","net"],
+["tcp","TCP","TCP","Reliable, ordered connections. Costs a round trip to set up, more with TLS.","net",true],
+["udp","UDP","UDP|QUIC","Single packets, no guarantee of delivery or order, no set-up. For voice, video, DNS; HTTP/3 builds on it.","net",true],
+["dns","DNS","DNS","Turns names into IP addresses; can route by geography and fail over; answers cached for their TTL.","net",true],
+["cache","Cache","caches?|caching|cached","Fast storage of recent answers so most reads skip the slower source.","cache"],
+["hitrate","Hit rate","hit rates?","The share of reads the cache answers. Dropping from 99% to 90% means ten times the database reads.","cache"],
+["cacheaside","Cache-aside","cache-aside","Check the cache; on a miss read the database and fill the cache.","cache"],
+["writethrough","Write-through","write-through|write-behind","Write-through: write database and cache together. Write-behind: write cache now, database later (risky).","cache"],
+["ttl","TTL","TTLs?|time to live","How long a cached item lives before it expires and is reloaded.","cache",true],
+["invalidate","Invalidation","invalidat(e|ion|ed)","Removing or refreshing cached data after the source changes.","cache"],
+["eviction","Eviction","evict(ion|ed|s)?","Removing items when the cache is full, by a policy such as LRU.","cache"],
+["lru","LRU","LRU|LFU","Least recently used: drop what hasn't been read longest. LFU: drop what is read least often.","cache",true],
+["stampede","Cache stampede","stampedes?|thundering herd","Many requests missing together and all hitting the database at once.","cache"],
+["jitter","Jitter","jitter","A small random amount added to times (TTLs, retries) so things don't all happen together.","cache"],
+["redis","Redis","Redis","An in-memory store of typed data structures, sub-millisecond, single-threaded commands.","redis",true],
+["sortedset","Sorted set","sorted sets?","A Redis set ordered by a score: leaderboards, time windows.","redis"],
+["ratelimit","Rate limiting","rate limit(ing|s|er)?","Capping requests per caller per time window.","redis"],
+["distlock","Distributed lock","distributed locks?","A lock shared across servers, e.g. Redis SET NX with expiry. Not safe alone for correctness.","redis"],
+["rdbaof","RDB and AOF","RDB|AOF","Redis persistence: periodic snapshots (RDB) or a log of every write (AOF).","redis",true],
+["cdn","CDN","CDNs?","Servers in many cities keeping copies of content near users.","cdn",true],
+["origin","Origin","origin( server)?","Your own server that the CDN fetches from on a miss.","cdn"],
+["objstore","Object storage","object storage|S3","Cheap, durable storage of files by key, read and written over HTTP.","cdn"],
+["range","Range request","range requests?","Asking for part of a file by bytes, for resuming and seeking.","cdn"],
+["modulo","Modulo sharding","modulo","hash(key) % N. Changing N moves almost every key.","hash"],
+["consistenthash","Consistent hashing","consistent hashing|hash ring","Servers and keys on a circle; a key goes to the next server clockwise. Changes move about 1/N of keys.","hash"],
+["vnode","Virtual nodes","virtual nodes?|rendezvous hashing","Many ring positions per server, for even load and spreading a failed server's keys.","hash"],
+["polling","Polling","polling","The client asking at intervals whether there is news.","live"],
+["longpoll","Long polling","long polling","The server holds the request until there is news or a timeout; the client asks again.","live"],
+["websocket","WebSocket","WebSockets?","A connection upgraded from HTTP that stays open with messages both ways.","live"],
+["presence","Presence","presence","Knowing whether a client is connected now.","live"],
+["heartbeat","Heartbeat","heartbeats?","A small message sent regularly to show a connection is alive.","live"],
+["invindex","Inverted index","inverted index(es)?","For each word, the list of documents containing it. The core of a search engine.","live"],
+["elastic","Elasticsearch","Elasticsearch|OpenSearch","Search engines built on inverted indexes, with ranking, fuzzy and geo search.","live",true]
+];
+
+const CARDS = [
+{id:"ou01",m:"out",q:"Vertical vs horizontal scaling: one strength and one limit each.",a:["Vertical: no code change; a ceiling and a single machine. Horizontal: near-unlimited and redundant; needs stateless servers and a load balancer."]},
+{id:"ou02",m:"out",q:"What must be true of a service to scale it horizontally?",a:["Stateless: no per-user state in memory between requests. Sessions, files and data live in shared stores."]},
+{id:"ou03",m:"out",q:"You added ten times the servers and nothing got faster. Why, likely?",a:["A shared bottleneck, usually the database (or a pool, a lock, a rate-limited dependency, a hot row). More servers can make it worse."]},
+{id:"ou04",m:"out",q:"Latency doubled; CPU and memory are normal. Where is the time?",a:["Waiting: a pool (connections, threads), a lock, a slower dependency, network set-up, or GC pauses. Traces and pool metrics show which."]},
+{id:"ou05",m:"out",q:"What does Little's law say, and why does it matter for pools?",a:["In flight = rate × time each. If each request takes twice as long, twice as many occupy the pools, which then fill."]},
+{id:"ou06",m:"out",q:"One merchant's account is updated by 30% of all payments. What's the problem and a fix?",a:["A hot row: every update locks the same row. Split it into several sub-balances updated in turn and summed, or queue and batch its updates."]},
+{id:"ne01",m:"net",q:"Round robin vs least connections: when each?",a:["Round robin when requests cost about the same; least connections when some are slow or long-lived."]},
+{id:"ne02",m:"net",q:"L4 vs L7 load balancing.",a:["L4: by IP and port, doesn't read the request; fast, any protocol. L7: reads HTTP; routes by path or header, terminates TLS, retries, limits."]},
+{id:"ne03",m:"net",q:"Why avoid sticky sessions?",a:["Load spreads unevenly and users on a dead server lose their state. Make servers stateless instead."]},
+{id:"ne04",m:"net",q:"TCP vs UDP, and one use of UDP.",a:["TCP: reliable, ordered, set-up cost. UDP: no guarantees or set-up. Voice, video, games, DNS; HTTP/3 over QUIC."]},
+{id:"ne05",m:"net",q:"Why does a DNS failover not take effect at once?",a:["Resolvers cache answers for their TTL; clients keep the old address until it expires."]},
+{id:"ne06",m:"net",q:"Name three jobs of a reverse proxy.",a:["TLS termination, load balancing, caching static responses, compression, rate limiting, hiding internal layout."]},
+{id:"ca01",m:"cache",q:"Hit rate drops from 99% to 90%. What happens to database reads?",a:["They go from 1% to 10% of traffic: ten times the load."]},
+{id:"ca02",m:"cache",q:"Describe cache-aside in three steps.",a:["Read the cache; on a miss read the database; store the result in the cache with a TTL."]},
+{id:"ca03",m:"cache",q:"Write-through vs write-behind, and which is never for money?",a:["Write-through updates database and cache together. Write-behind writes the database later; a crash loses writes, so never for money."]},
+{id:"ca04",m:"cache",q:"On a write, delete the cache entry or update it? Why?",a:["Delete: concurrent writes updating the cache can leave the older value there. A short TTL limits the remaining race."]},
+{id:"ca05",m:"cache",q:"What should never be read from a cache in a bank?",a:["Anything that authorises money, like the balance for a debit. Read the database (with the conditional update)."]},
+{id:"ca06",m:"cache",q:"How is an LRU cache built with O(1) operations?",a:["A hash map for lookup plus a doubly linked list for recency; in Java, LinkedHashMap with accessOrder and removeEldestEntry."]},
+{id:"ca07",m:"cache",q:"Four defences against a cache stampede.",a:["One loader per key (a short lock); refresh before expiry; jitter on TTLs; warm the cache before traffic."]},
+{id:"ca08",m:"cache",q:"LRU vs LFU?",a:["LRU drops the least recently read; LFU drops the least often read, better when a few items stay popular."]},
+{id:"rd01",m:"redis",q:"Five Redis data structures with one use each.",a:["String (counter), hash (object fields), list (queue), sorted set (leaderboard or time window), stream (event log with consumer groups)."]},
+{id:"rd02",m:"redis",q:"How would you limit failed PIN attempts to 5 per 10 minutes?",a:["INCR a key per user with a 10-minute expiry and refuse above 5; or a sorted set of attempt times for a sliding window."]},
+{id:"rd03",m:"redis",q:"Why isn't a Redis lock enough to protect a payment?",a:["A paused or slow holder can outlive the lock's expiry while another takes it. Use the database's guarantees for correctness."]},
+{id:"rd04",m:"redis",q:"RDB vs AOF?",a:["RDB: periodic snapshots, fast restart, loses recent minutes. AOF: logs every write, loses about a second."]},
+{id:"rd05",m:"redis",q:"What happens when Redis memory fills?",a:["It evicts by maxmemory-policy (e.g. allkeys-lru) or, by default, rejects writes. Set the policy deliberately."]},
+{id:"rd06",m:"redis",q:"Why are single Redis commands atomic?",a:["Commands run one at a time on a single thread, so no other command interleaves."]},
+{id:"cd01",m:"cdn",q:"What does a CDN do, and what must it never cache?",a:["Serves copies of content from servers near users. Never one customer's personal data for another."]},
+{id:"cd02",m:"cdn",q:"How should a 20 MB upload reach storage?",a:["Directly from the client to object storage with a short-lived pre-signed URL; the app handles only metadata."]},
+{id:"cd03",m:"cdn",q:"Why can versioned static files be cached for a year?",a:["The file name changes with every new version, so an old cached copy is never wrong (immutable)."]},
+{id:"cd04",m:"cdn",q:"What are range requests for?",a:["Fetching part of a file, so downloads resume and video seeks."]},
+{id:"hs01",m:"hash",q:"Why does hash(key) % N break when N changes?",a:["Almost every key maps to a different server, so nearly the whole cache misses at once."]},
+{id:"hs02",m:"hash",q:"How does consistent hashing place a key, and what moves when a server is added?",a:["The next server clockwise on the ring. Only keys between the new server and its predecessor, about 1/N."]},
+{id:"hs03",m:"hash",q:"Why virtual nodes?",a:["Even load across servers, and a failed server's keys spread across all others instead of one neighbour. Also weight bigger servers."]},
+{id:"hs04",m:"hash",q:"Name two systems that use consistent hashing.",a:["Cassandra, DynamoDB, many distributed caches and some load balancers."]},
+{id:"lv01",m:"live",q:"Polling, long polling, SSE, WebSocket: one line each.",a:["Ask at intervals; server holds the request until news; one-way stream of events; two-way open connection."]},
+{id:"lv02",m:"live",q:"Which for a live trading screen, and which for a 'transfer settled' banner?",a:["WebSocket for two-way frequent updates; SSE or long polling (or push notifications in the background) for occasional one-way events."]},
+{id:"lv03",m:"live",q:"An event must reach a user connected to one of 40 gateways. How?",a:["A registry of user to gateway (e.g. Redis) and direct delivery, or publish to all gateways and each delivers to its own clients."]},
+{id:"lv04",m:"live",q:"How do you know a mobile client is still connected?",a:["Heartbeats at intervals; mark it gone after missing several. Mobile connections often drop without closing."]},
+{id:"lv05",m:"live",q:"After a deploy, a million clients reconnect at once. What do you need?",a:["Reconnect with backoff and jitter, and resync what they missed from a durable source, not the stream."]},
+{id:"lv06",m:"live",q:"What is an inverted index?",a:["For each word, the list of documents containing it, so a word lookup is direct instead of a scan."]},
+{id:"lv07",m:"live",q:"How do you keep a search index in step with the database?",a:["Write the database, then update the index from change events (outbox or CDC), accepting a short lag. Rebuild from the database when needed."]}
+];
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const BY = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const MOD = Object.fromEntries(MODS.map(m => [m.id, m]));
+const G = {};
+const GL = GLOSS.map(([id, label, re, def, lesson, cs]) => { const g = {id, label, def, lesson, rx:new RegExp("\\b(?:" + re + ")\\b", cs ? "g" : "gi"), len:re.length}; G[id] = g; return g; }).sort((a, b) => b.len - a.len);
+const P = "deck." + DECK.key + ".";
+const LS = {tab:P+"tab", deck:P+"deck", ratings:P+"ratings", shuffle:P+"shuffle", learn:P+"learn", lessons:P+"lessons", readTo:P+"readTo"};
+function lsGet(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+const LABEL = {knew:"Knew it", shaky:"Shaky", miss:"Missed"};
+const LLABEL = {clear:"Clear", partly:"Partly", lost:"Still lost"};
+
+/* Wrap the first use of each glossary term in a tappable button. Longer terms are matched first, and every match
+   (linked or not) is set aside, so 'network partition' never links 'partition' to the Kafka meaning. Skips <code>. */
+function link(html, used, skip){
+  const toks = []; let inCode = false;
+  const out = html.split(/(<[^>]+>)/).map(seg => {
+    if(seg.charAt(0) === "<"){ if(/^<code/i.test(seg)) inCode = true; else if(/^<\/code/i.test(seg)) inCode = false; return seg; }
+    if(inCode || !seg) return seg;
+    let s = seg;
+    for(const g of GL){
+      g.rx.lastIndex = 0;
+      if(!g.rx.test(s)) continue;
+      g.rx.lastIndex = 0;
+      s = s.replace(g.rx, m => {
+        const live = !used.has(g.id) && !(skip && skip.has(g.id));
+        if(live) used.add(g.id);
+        toks.push([live ? g.id : null, m]);
+        return "\u0001" + (toks.length - 1) + "\u0002";
+      });
+    }
+    return s;
+  }).join("");
+  return out.replace(/\u0001(\d+)\u0002/g, (_, i) => toks[i][0] ? `<button type="button" class="term" data-term="${toks[i][0]}">${toks[i][1]}</button>` : toks[i][1]);
+}
+
+/* ---------------- state ---------------- */
+let local = lsGet(LS.ratings, {});          // card id -> {r, at}
+let localL = lsGet(LS.lessons, {});         // lesson id -> {r, at}
+let readTo = lsGet(LS.readTo, {});          // lesson id -> furthest step index read
+let remote = {}, remoteL = {};
+let db = null, dbMode = "wait";
+function latestOf(a, b){ if(!a) return b; if(!b) return a; return (a.at >= b.at) ? a : b; }
+function latest(id){ return latestOf(remote[id], local[id]); }
+function latestL(id){ return latestOf(remoteL[id], localL[id]); }
+function idsOf(m){ return CARDS.filter(c => c.m === m).map(c => c.id); }
+function shakyIds(){ return CARDS.filter(c => { const l = latest(c.id); return l && l.r !== "knew"; }).map(c => c.id); }
+function counts(ids){ const c = {knew:0, shaky:0, miss:0, unseen:0}; ids.forEach(id => { const l = latest(id); c[l ? l.r : "unseen"]++; }); return c; }
+
+/* ---------------- study history (db) ---------------- */
+function saveText(){
+  if(dbMode === "on") return "Progress saves to your <b>study history</b>, which Claude can read.";
+  if(dbMode === "wait") return "Connecting to your study history…";
+  if(dbMode === "slow") return "Your study history is slow to answer. Progress still saves in this browser.";
+  if(dbMode === "error") return "Couldn't reach your study history, so progress saves <b>in this browser only</b>.";
+  return "Study history isn't available here, so progress saves <b>in this browser only</b>.";
+}
+function paintSave(){ $("#save").innerHTML = saveText(); }
+async function initDb(){
+  const c = window.claude;
+  if(!c || typeof c.use !== "function"){ dbMode = "off"; paintSave(); return; }
+  try{ db = await c.use("db"); }catch(e){ db = null; }
+  if(!db){ dbMode = "off"; paintSave(); return; }
+  let first = true;
+  const timer = setTimeout(() => { if(first){ dbMode = "slow"; paintSave(); } }, 10000);
+  const ok = () => { first = false; clearTimeout(timer); dbMode = "on"; paintSave(); };
+  const bad = () => { first = false; clearTimeout(timer); dbMode = "error"; paintSave(); };
+  try{
+    db.collection("reviews").orderBy("at", "desc").limit(1000).onSnapshot(snap => {
+      const next = {}; snap.docs.forEach(d => { const x = d.data(); if(x && x.card && BY[x.card] && !next[x.card]) next[x.card] = {r:x.r, at:x.at}; });
+      remote = next; ok(); renderChips(); renderCardPill(); if(!learn.mod) renderLearn();
+    }, bad);
+    db.collection("lessons").orderBy("at", "desc").limit(200).onSnapshot(snap => {
+      const next = {}; snap.docs.forEach(d => { const x = d.data(); if(x && x.lesson && MOD[x.lesson] && !next[x.lesson]) next[x.lesson] = {r:x.r, at:x.at}; });
+      remoteL = next; ok(); if(!learn.mod) renderLearn();
+    }, bad);
+  }catch(e){ bad(); }
+}
+async function saveDoc(col, rec){
+  if(db && dbMode !== "error" && dbMode !== "off"){
+    try{ await db.collection(col).add(rec); }catch(e){ dbMode = "error"; paintSave(); }
+  }
+}
+
+/* ---------------- tabs ---------------- */
+let tab = lsGet(LS.tab, "learn");
+function setTab(t){
+  tab = ["learn","cards","words"].includes(t) ? t : "learn"; lsSet(LS.tab, tab);
+  ["learn","cards","words"].forEach(k => { $("#v-" + k).hidden = (k !== tab); $("#t-" + k).setAttribute("aria-current", k === tab ? "page" : "false"); });
+  closeSheet(); window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+/* ---------------- definition sheet ---------------- */
+function openSheet(id){
+  const g = G[id]; if(!g) return;
+  $("#sh-t").textContent = g.label;
+  $("#sh-d").textContent = g.def;
+  const i = MODS.findIndex(m => m.id === g.lesson);
+  $("#sh-l").textContent = i >= 0 ? `Lesson ${i + 1}: ${MODS[i].name}` : "";
+  $("#sheet").hidden = false;
+}
+function closeSheet(){ $("#sheet").hidden = true; }
+$("#sh-x").addEventListener("click", closeSheet);
+document.addEventListener("click", e => {
+  const t = e.target.closest(".term, .word");
+  if(t){ e.preventDefault(); openSheet(t.dataset.term); return; }
+  if(!e.target.closest("#sheet")) closeSheet();
+});
+
+/* ---------------- learn ---------------- */
+let learn = lsGet(LS.learn, {mod:null, step:0});
+if(learn.mod && !LESSONS[learn.mod]) learn = {mod:null, step:0};
+function lessonPill(id){
+  const r = latestL(id); if(r) return `<span class="pill ${r.r}">${LLABEL[r.r]}</span>`;
+  const n = LESSONS[id].length, t = readTo[id];
+  if(t != null) return `<span class="pill reading">Step ${Math.min(t + 1, n)} of ${n}</span>`;
+  return `<span class="pill">Not started</span>`;
+}
+function renderLearn(){
+  const v = $("#v-learn");
+  if(learn.mod){ renderReader(); return; }
+  const next = MODS.find(m => !latestL(m.id)) || MODS[0];
+  v.innerHTML = `
+    <div class="box">
+      <h2>Start here</h2>
+      <ol class="steps">${DECK.intro.map(x => `<li>${x}</li>`).join("")}</ol>
+      <p class="muted">Tap any underlined word to see what it means. If a lesson loses you, choose Still lost at the end and tell Claude which step. It will explain it another way.</p>
+      <div class="links"><button class="btn" type="button" data-start="${next.id}">${latestL(next.id) || readTo[next.id] != null ? "Continue" : "Start"}: ${esc(next.name)}</button></div>
+    </div>
+    <ol class="lessons">${MODS.map((m, i) => `<li><span class="num">${i + 1}</span><div class="body">
+      <h3>${esc(m.name)}</h3><p class="sum">${esc(m.sum)}</p>
+      <div class="row">${lessonPill(m.id)}<span class="meta">${LESSONS[m.id].length} steps · ~${m.min} min · ${idsOf(m.id).length} cards</span></div>
+      <div class="links"><button class="btn sm" type="button" data-start="${m.id}">${readTo[m.id] != null || latestL(m.id) ? "Read again" : "Read"}</button><button class="btn sm quiet" type="button" data-deck="${m.id}">Cards</button></div>
+    </div></li>`).join("")}</ol>
+    ${(DECK.more || []).map(d => `<details class="more"><summary>${esc(d.h)}</summary><div class="in"><ul class="list">${d.items.map(x => `<li>${x}</li>`).join("")}</ul></div></details>`).join("")}
+    ${DECK.desk ? `<div class="box"><h3>${esc(DECK.desk.h)}</h3><p>${DECK.desk.p}</p>${DECK.desk.href ? `<div class="links"><a class="btn quiet" href="${DECK.desk.href}" target="_blank" rel="noopener">${esc(DECK.desk.label)}</a></div>` : ""}</div>` : ""}`;
+  v.querySelectorAll("[data-start]").forEach(b => b.addEventListener("click", () => openLesson(b.dataset.start, 0)));
+  v.querySelectorAll("[data-deck]").forEach(b => b.addEventListener("click", () => { startDeck(b.dataset.deck); setTab("cards"); }));
+}
+function openLesson(id, step){ learn = {mod:id, step:step || 0}; lsSet(LS.learn, learn); renderLearn(); window.scrollTo(0, 0); }
+function closeLesson(){ learn = {mod:null, step:0}; lsSet(LS.learn, learn); renderLearn(); window.scrollTo(0, 0); }
+function blocks(bs, used, skip){
+  return bs.map(b => typeof b === "string" ? `<p>${link(b, used, skip)}</p>`
+    : b.ul ? `<ul class="list">${b.ul.map(x => `<li>${link(x, used, skip)}</li>`).join("")}</ul>`
+    : b.code != null ? `<pre class="code"><code>${esc(b.code)}</code></pre>`
+    : `<p class="ex">${link(b.ex, used, skip)}</p>`).join("");
+}
+function renderReader(){
+  const v = $("#v-learn"), id = learn.mod, steps = LESSONS[id], n = steps.length;
+  const i = MODS.findIndex(m => m.id === id);
+  if(learn.step >= n){ renderLessonEnd(); return; }
+  const s = steps[learn.step];
+  if((readTo[id] ?? -1) < learn.step){ readTo[id] = learn.step; lsSet(LS.readTo, readTo); }
+  const body = blocks(s.b, new Set(), new Set(s.w));
+  v.innerHTML = `<div class="reader">
+    <div class="rhead"><button type="button" class="linkbtn" id="back-all">All lessons</button><span class="meta">Lesson ${i + 1} · step ${learn.step + 1} of ${n}</span></div>
+    <div class="dots" aria-hidden="true">${steps.map((_, k) => `<span class="${k <= learn.step ? "on" : ""}"></span>`).join("")}</div>
+    <article class="page">
+      <span class="eyebrow">${esc(MODS[i].name)}</span>
+      <h2>${esc(s.h)}</h2>
+      ${body}
+      ${s.w.length ? `<div class="words"><span class="eyebrow">Words from this step: tap one</span><div class="wordrow">${s.w.map(w => `<button type="button" class="word" data-term="${w}">${esc(G[w].label)}</button>`).join("")}</div></div>` : ""}
+    </article>
+    <div class="nav2"><button class="btn quiet" type="button" id="prev"${learn.step === 0 ? " disabled" : ""}>Back</button><button class="btn" type="button" id="next">${learn.step === n - 1 ? "Finish lesson" : "Next"}</button></div>
+  </div>`;
+  $("#back-all").addEventListener("click", closeLesson);
+  $("#prev").addEventListener("click", () => { if(learn.step > 0){ learn.step--; lsSet(LS.learn, learn); renderReader(); window.scrollTo(0, 0); } });
+  $("#next").addEventListener("click", () => { learn.step++; lsSet(LS.learn, learn); renderReader(); window.scrollTo(0, 0); });
+}
+function renderLessonEnd(){
+  const v = $("#v-learn"), id = learn.mod, i = MODS.findIndex(m => m.id === id);
+  const r = latestL(id);
+  const nextM = MODS[i + 1];
+  v.innerHTML = `<div class="reader">
+    <div class="rhead"><button type="button" class="linkbtn" id="back-all">All lessons</button><span class="meta">Lesson ${i + 1} · done</span></div>
+    <article class="page">
+      <h2>How did ${esc(MODS[i].name.toLowerCase())} go?</h2>
+      <p class="muted">Your answer helps Claude see which lessons need explaining again.</p>
+      <div class="rate3" role="group" aria-label="Rate this lesson">
+        <button class="r lost" type="button" data-l="lost">Still lost</button>
+        <button class="r partly" type="button" data-l="partly">Partly</button>
+        <button class="r clear" type="button" data-l="clear">Clear</button>
+      </div>
+      ${r ? `<p>You said: <span class="pill ${r.r}">${LLABEL[r.r]}</span></p>` : ""}
+      ${r && r.r !== "clear" ? `<p>Tell Claude which step lost you, for example 'lesson ${i + 1}, step 4 made no sense'. It will explain that part another way.</p>` : ""}
+    </article>
+    <div class="links">
+      <button class="btn" type="button" id="to-cards">Practise its ${idsOf(id).length} cards</button>
+      ${nextM ? `<button class="btn quiet" type="button" id="to-next">Next lesson: ${esc(nextM.name)}</button>` : ""}
+      <button class="btn quiet" type="button" id="again">Read it again</button>
+    </div></div>`;
+  $("#back-all").addEventListener("click", closeLesson);
+  v.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", () => {
+    const at = Date.now(), rr = b.dataset.l;
+    localL[id] = {r:rr, at}; lsSet(LS.lessons, localL);
+    saveDoc("lessons", {lesson:id, r:rr, at});
+    renderLessonEnd();
+  }));
+  $("#to-cards").addEventListener("click", () => { startDeck(id); setTab("cards"); });
+  const tn = $("#to-next"); if(tn) tn.addEventListener("click", () => openLesson(nextM.id, 0));
+  $("#again").addEventListener("click", () => openLesson(id, 0));
+}
+
+/* ---------------- cards ---------------- */
+let deckKey = lsGet(LS.deck, MODS[0].id);
+let shuffled = !!lsGet(LS.shuffle, false);
+let order = [], pos = 0, revealed = false, run = {knew:0, shaky:0, miss:0};
+function deckName(k){ return k === "shaky" ? "Shaky pile" : k === "all" ? "All" : (MOD[k] ? MOD[k].short : k); }
+function deckIds(k){ if(k === "all") return CARDS.map(c => c.id); if(k === "shaky") return shakyIds(); return idsOf(k); }
+function shuffleArr(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function startDeck(k){
+  deckKey = (k === "all" || k === "shaky" || MOD[k]) ? k : MODS[0].id; lsSet(LS.deck, deckKey);
+  order = deckIds(deckKey).slice(); if(shuffled) shuffleArr(order);
+  pos = 0; revealed = false; run = {knew:0, shaky:0, miss:0};
+  renderChips(); renderDeck();
+}
+function renderChips(){
+  const keys = MODS.map(m => m.id).concat(["shaky", "all"]);
+  $("#chips").innerHTML = keys.map(k => `<button type="button" class="chip" data-k="${k}" aria-pressed="${k === deckKey}">${esc(deckName(k))}<span class="c">${k === "shaky" ? shakyIds().length : deckIds(k).length}</span></button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => startDeck(b.dataset.k)));
+}
+function lastPill(id){ const l = latest(id); return l ? `<span class="pill ${l.r}">Last: ${LABEL[l.r]}</span>` : `<span class="pill">New</span>`; }
+function renderCardPill(){ const el = $("#lastpill"); if(el && order[pos]) el.innerHTML = lastPill(order[pos]); }
+function renderDeck(){
+  const box = $("#deck");
+  if(!order.length){
+    box.innerHTML = `<div class="box"><h3>${deckKey === "shaky" ? "The shaky pile is empty" : "No cards here"}</h3><p class="muted">${deckKey === "shaky" ? "Cards you mark Shaky or Missed collect here." : "Pick another deck."}</p><div class="links"><button class="btn sm" type="button" id="go-first">Open the first deck</button></div></div>`;
+    $("#go-first").addEventListener("click", () => startDeck(MODS[0].id));
+    return;
+  }
+  if(pos >= order.length){ renderDone(); return; }
+  const c = BY[order[pos]];
+  const used = new Set();
+  const q = link(esc(c.q), used);
+  const ans = revealed ? c.a.map(p => typeof p === "string" ? `<p>${link(p.replace(/<(?!\/?code>)/g, "&lt;"), used)}</p>` : `<pre class="code"><code>${esc(p.code)}</code></pre>`).join("") : "";
+  box.innerHTML = `<div class="stack">
+      <div class="deckbar"><span class="pos">${esc(deckName(deckKey))} · ${pos + 1} of ${order.length}</span>
+        <button type="button" class="linkbtn" id="shuf">${shuffled ? "Shuffle: on" : "Shuffle: off"}</button></div>
+      <article class="card" id="card" tabindex="0" aria-label="Flashcard. Tap to show the answer.">
+        <div class="cmeta"><span class="eyebrow">${esc(MOD[c.m].short)}</span><span id="lastpill">${lastPill(c.id)}</span></div>
+        <p class="cq">${q}</p>
+        ${revealed ? `<div class="ca">${ans}</div>` : `<p class="hint">Answer it in your head, then tap the card to check.</p>`}
+      </article>
+      ${revealed
+        ? `<div class="actions rate3" role="group" aria-label="Rate this card"><button class="r miss" type="button" data-r="miss">Missed</button><button class="r shaky" type="button" data-r="shaky">Shaky</button><button class="r knew" type="button" data-r="knew">Knew it</button></div>`
+        : `<div class="actions"><button class="r show" type="button" id="show">Show answer</button></div>`}
+      <div class="under"><button type="button" class="linkbtn" id="skip">Skip</button><button type="button" class="linkbtn" id="tolesson">Read the lesson</button></div>
+    </div>`;
+  $("#card").addEventListener("click", e => { if(e.target.closest(".term")) return; if(!revealed){ revealed = true; renderDeck(); } });
+  const sh = $("#show"); if(sh) sh.addEventListener("click", () => { revealed = true; renderDeck(); });
+  box.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => rate(b.dataset.r)));
+  $("#skip").addEventListener("click", () => { pos++; revealed = false; renderDeck(); });
+  $("#shuf").addEventListener("click", () => { shuffled = !shuffled; lsSet(LS.shuffle, shuffled); startDeck(deckKey); });
+  $("#tolesson").addEventListener("click", () => { setTab("learn"); openLesson(c.m, 0); });
+}
+function rate(r){
+  const id = order[pos]; if(!id || !LABEL[r]) return;
+  const at = Date.now();
+  local[id] = {r, at}; lsSet(LS.ratings, local);
+  run[r]++; pos++; revealed = false;
+  saveDoc("reviews", {card:id, m:BY[id].m, r, at});
+  renderDeck(); renderChips();
+}
+function renderDone(){
+  const i = MODS.findIndex(m => m.id === deckKey);
+  const nk = (i >= 0 && i < MODS.length - 1) ? MODS[i + 1].id : (shakyIds().length ? "shaky" : null);
+  const sh = shakyIds().length;
+  $("#deck").innerHTML = `<div class="box done">
+    <h3>${esc(deckName(deckKey))}: done</h3>
+    <div class="score"><span><b>${run.knew}</b>knew</span><span><b>${run.shaky}</b>shaky</span><span><b>${run.miss}</b>missed</span></div>
+    <p class="muted">${sh ? `${sh} card${sh === 1 ? "" : "s"} in the shaky pile. Run it again tomorrow.` : "Nothing in the shaky pile."}</p>
+    <div class="links">
+      ${nk && nk !== "shaky" ? `<button class="btn sm" type="button" id="nextlesson">Next lesson: ${esc(MOD[nk].name)}</button>` : ""}
+      ${sh ? `<button class="btn sm quiet" type="button" data-go="shaky">Run the shaky pile</button>` : ""}
+      <button class="btn sm quiet" type="button" data-go="${deckKey}">Go again</button>
+    </div></div>`;
+  $("#deck").querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => startDeck(b.dataset.go)));
+  const nl = $("#nextlesson"); if(nl) nl.addEventListener("click", () => { setTab("learn"); openLesson(nk, 0); });
+}
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){ closeSheet(); return; }
+  if(tab !== "cards" || e.altKey || e.ctrlKey || e.metaKey) return;
+  if(!order.length || pos >= order.length) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(!revealed && (e.key === " " || e.key === "Enter")){ e.preventDefault(); revealed = true; renderDeck(); return; }
+  if(revealed && ["1","2","3"].includes(e.key)){ e.preventDefault(); rate({"1":"miss","2":"shaky","3":"knew"}[e.key]); }
+});
+
+/* ---------------- words ---------------- */
+const SORTED = GLOSS.map(x => G[x[0]]).sort((a, b) => a.label.localeCompare(b.label));
+function renderWords(){
+  const q = ($("#wq").value || "").trim().toLowerCase();
+  const list = SORTED.filter(g => !q || g.label.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+  $("#gl").innerHTML = list.length ? list.map(g => { const i = MODS.findIndex(m => m.id === g.lesson); return `<li><b>${esc(g.label)}</b><span>${esc(g.def)}</span><span class="meta">Lesson ${i + 1}: ${esc(MODS[i].name)}</span></li>`; }).join("")
+    : `<li class="muted">No word matches '${esc(q)}'. Try a shorter search.</li>`;
+}
+$("#wq").addEventListener("input", renderWords);
+
+/* ---------------- boot ---------------- */
+paintSave();
+renderLearn(); renderWords();
+startDeck(deckKey);
+setTab(tab);
+initDb();
+</script>

@@ -27,12 +27,18 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PERSONAL_DIRS = ("decision-log.md", "00-inbox/", "01-career-facts/", "02-resume/", "03-applications/", "05-upskilling/", "06-interview-prep/", "07-markets/", "08-search/")
+PERSONAL_DIRS = (
+    "decision-log.md", "00-inbox/", "01-career-facts/", "02-resume/", "03-applications/",
+    "04-playbooks/", "05-upskilling/", "06-interview-prep/", "07-markets/", "08-search/", "09-dashboard/",
+)
 TERMS_FILE = ROOT / ".privacy-terms"
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b")  # a letter TLD, so pkg@1.2.3 is not an address
+SECRET_TOKEN = re.compile(r"(?:sk-(?:ant|proj|live)-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{24,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16})")
+USER_HOME_PATH = re.compile(r"(?:C:\\Users\\|/Users/|/home/)(?!alex\b|example\b|user\b|<user>)[A-Za-z0-9._-]{2,}", re.I)
+FROZEN_CLAUDE_ARTIFACT = re.compile(r"https?://claude\.ai/artifact/[A-Za-z0-9_-]+")
 # Third-party licence files carry their authors' contact addresses; they still get the term check.
 LICENCE_FILES = {"LICENSE", "OFL.txt", "UPSTREAM-LICENSE"}
-SAFE_EMAIL = re.compile(r"@(?:example\.(?:com|org|net)|evil\.(?:io|com)|users\.noreply\.github\.com|anthropic\.com)$|^noreply@", re.I)
+SAFE_EMAIL = re.compile(r"@(?:example\.(?:com|org|net)|evil\.(?:io|com)|users\.noreply\.github\.com|anthropic\.com|northwind\.example|contoso\.example)$|^noreply@", re.I)
 
 
 def git(*args):
@@ -88,6 +94,13 @@ def main():
             for email in [] if skip_email else EMAIL.findall(line):
                 if not SAFE_EMAIL.search(email):
                     findings.append(f"{path}:{number}: email address '{email}'")
+            if not skip_email and path != "tools/privacy_check.py" and not path.startswith("tests/"):
+                if SECRET_TOKEN.search(line):
+                    findings.append(f"{path}:{number}: secret/API token pattern")
+                if USER_HOME_PATH.search(line):
+                    findings.append(f"{path}:{number}: hardcoded personal home directory path")
+                if FROZEN_CLAUDE_ARTIFACT.search(line):
+                    findings.append(f"{path}:{number}: frozen claude.ai/artifact/ link (use offline study/ path)")
 
     if not TERMS_FILE.exists():
         print("note: no .privacy-terms file, so only paths and email addresses were checked", file=sys.stderr)

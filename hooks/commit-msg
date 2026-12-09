@@ -5,7 +5,7 @@
 # Enabled with the other hooks: git config core.hooksPath hooks
 msg="$1"
 tmp="$msg.tmp"
-grep -v -i -E '^co-authored-by:.*(claude|anthropic)|generated with .*claude|claude\.ai/code|^claude-session:' "$msg" > "$tmp"
+grep -v -i -E '^co-authored-by:.*(claude|anthropic|gemini|antigravity)|generated with .*(claude|gemini|antigravity)|claude\.ai/code|^claude-session:' "$msg" > "$tmp"
 if ! cmp -s "$msg" "$tmp"; then
   echo "commit-msg: removed AI attribution lines from the message" >&2
 fi

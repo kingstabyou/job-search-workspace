@@ -8,12 +8,16 @@
 !02-resume/README.md
 03-applications/*
 !03-applications/README.md
+04-playbooks/*
+!04-playbooks/README.md
 05-upskilling/*
 !05-upskilling/README.md
 06-interview-prep/*
 !06-interview-prep/README.md
 07-markets/*
 !07-markets/README.md
+09-dashboard/*
+!09-dashboard/README.md
 
 # Local list of personal terms the privacy check blocks (tools/privacy_check.py)
 .privacy-terms

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "country": "EX",
+  "source": "Example Public Work-Permit Sponsor Registry (replace with official national registry in 07-markets/<cc>/sponsors.json)",
+  "updated": "2026-01-01",
+  "employers": [
+    {
+      "name": "Northwind Logistics Ltd.",
+      "aliases": ["Northwind", "Northwind Cloud Logistics"],
+      "stream": "Skilled Worker / Global Talent",
+      "approval_count": 42,
+      "locations": ["Example City", "Harbor Town"],
+      "last_verified": "2026-01-01",
+      "notes": "Verified recurring sponsor for senior backend and platform engineering roles."
+    },
+    {
+      "name": "Contoso Retail Technologies Inc.",
+      "aliases": ["Contoso", "Contoso Commerce"],
+      "stream": "Standard Work Permit",
+      "approval_count": 14,
+      "locations": ["Example City"],
+      "last_verified": "2026-01-01",
+      "notes": "Sponsors senior technical hires selectively."
+    },
+    {
+      "name": "Fabrikam Payments Corp.",
+      "aliases": ["Fabrikam", "Fabrikam FinTech"],
+      "stream": "Fast-Track Tech Stream",
+      "approval_count": 88,
+      "locations": ["Metro City", "Example City"],
+      "last_verified": "2026-01-01",
+      "notes": "High-volume verified sponsor with relocation package."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# Fictional starter projects & Twin Labs for optional TOML resume compilation (`tools/compile_toml.py`).
+# Copy into `02-resume/source/projects.toml` (git-ignored).
+
+[[project]]
+id = "PRJ-DEVTOOLS"
+name = "Local Service Stack & PR Assistant"
+stack = "Docker Compose, Python, GitHub Actions"
+dates = "2025"
+provenance = "prod"
+facts = ["F-005"]
+bullets = [
+  "Built a reproducible 6-service **Docker Compose** local environment and automated pull-request summary helper adopted by the team."
+]
+
+[[project]]
+id = "LAB-K8S-TWIN"
+name = "Kubernetes Shipment Ingestion Twin Lab"
+stack = "Java 21, Spring Boot, Kubernetes (k3d), Helm, Docker"
+dates = "2026"
+provenance = "lab"
+playbook = "04-playbooks/retro-arch/k8s-northwind.md"
+facts = []
+bullets = [
+  "Containerized a Spring Boot parcel-ingestion simulator with separated startup/readiness/liveness probes, PodDisruptionBudget, and automated integration tests."
+]

@@ -9,7 +9,7 @@ const DECK = {
   intro: [
     "<b>Read the seven lessons in order.</b> They build one design step by step: a parking lot. About 10 minutes each.",
     "<b>After each lesson, practise its cards.</b> Say the answer aloud before you flip.",
-    "<b>Then do a timed case at a desk.</b> Ask Claude: 'run my low-level design mock'. Design skills only stick when you've typed the classes yourself."
+    "<b>Then do a timed case at a desk.</b> Ask your AI assistant: 'run my low-level design mock'. Design skills only stick when you've typed the classes yourself."
   ],
   more: [
     {h: "What this round looks like", items: [
@@ -26,7 +26,7 @@ const DECK = {
       "Did you spot where two threads could collide, when asked?"
     ]}
   ],
-  desk: {h: "At a desk", p: "Ask Claude: <b>'run my low-level design mock'</b> for a 45-minute case with a rubric (parking lot variants, Splitwise, elevator, vending machine, in-memory queue). The cases are in <code>study/low-level-design/cases.md</code>.", href: "", label: ""}
+  desk: {h: "At a desk", p: "Ask your AI assistant: <b>'run my low-level design mock'</b> for a 45-minute case with a rubric (parking lot variants, Splitwise, elevator, vending machine, in-memory queue). The cases are in <code>low-level-design/cases.md</code>.", href: "", label: ""}
 };
 
 const MODS = [

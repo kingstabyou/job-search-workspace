@@ -1,0 +1,39 @@
+# Fictional starter bullet bank for optional structured TOML resume compilation (`tools/compile_toml.py`).
+# Copy into `02-resume/source/bullets.toml` (git-ignored).
+# provenance: "prod" (confirmed production) | "lab" (built & pushed repo) | "retro-arch" (Lane 2A/2B only) | "scenario" (Lane 2B only)
+
+[[bullet]]
+id = "NW-TRACKING"
+employer = "northwind"
+provenance = "prod"
+facts = ["F-001"]
+text = "Built a **Spring Boot** shipment tracking service merging carrier feeds into one timeline (~2M parcels/month), letting support resolve inquiries from one screen instead of four."
+
+[[bullet]]
+id = "NW-IDEMPOTENT"
+employer = "northwind"
+provenance = "prod"
+facts = ["F-002"]
+text = "Designed idempotent **REST APIs** for 12 partner warehouses, eliminating duplicate shipment records during network retries."
+
+[[bullet]]
+id = "NW-RECON"
+employer = "northwind"
+provenance = "prod"
+facts = ["F-003"]
+text = "Migrated nightly reconciliation from cron scripts to scheduled **PostgreSQL** jobs with failure alerts, cutting manual morning checks from 60 minutes to 5."
+
+[[bullet]]
+id = "CT-EXPORT"
+employer = "contoso"
+provenance = "prod"
+facts = ["F-004"]
+text = "Maintained a **Java** order-export batch job and fixed a heap memory leak so nightly runs finished reliably before store opening."
+
+[[bullet]]
+id = "NW-KAFKA-RETRO"
+employer = "northwind"
+provenance = "retro-arch"
+facts = []
+playbook = "04-playbooks/retro-arch/kafka-outbox-northwind.md"
+text = "Architected an event-driven **Apache Kafka** transactional outbox blueprint decoupling shipment status ingestion from downstream warehouse consumers with dead-letter replay."

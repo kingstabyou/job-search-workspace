@@ -211,20 +211,26 @@ def parse_tex(path: Path) -> dict:
     m = re.search(r"\\section\{(?:Professional )?(?:Summary|Profile)\}(.*?)(?=\\section\{|\\end\{document\})", src, re.S)
     if m:
         doc["summary"] = detex(m.group(1)) or None
-    m = re.search(r"\\begin\{center\}(.*?)\\end\{center\}", src, re.S)
-    if m:
-        head = m.group(1)
-        for k, v in re.findall(r"\\newcommand\{\\(your\w+|\w+UserName)\}\{([^}]*)\}", src):
-            head = head.replace("\\" + k, v)
-        lines = [detex(x) for x in re.split(r"\\\\", head)]
-        lines = [x for x in lines if x]
-        doc["name"] = lines[0] if lines else None
-        doc["headline"] = lines[1] if len(lines) > 1 else None
-        doc["contact"] = " ".join(lines[2:]) if len(lines) > 2 else None
+    m_rh = re.search(r"\\resumeHeader\s*\{([^}]*)\}\s*\{([^}]*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}", src, re.S)
+    if m_rh:
+        doc["name"] = detex(m_rh.group(1)) or None
+        doc["headline"] = detex(m_rh.group(2)) or None
+        doc["contact"] = detex(m_rh.group(3)) or None
+    else:
+        m = re.search(r"\\begin\{center\}(.*?)\\end\{center\}", src, re.S)
+        if m:
+            head = m.group(1)
+            for k, v in re.findall(r"\\newcommand\{\\(your\w+|\w+UserName)\}\{([^}]*)\}", src):
+                head = head.replace("\\" + k, v)
+            lines = [detex(x) for x in re.split(r"\\\\", head)]
+            lines = [x for x in lines if x]
+            doc["name"] = lines[0] if lines else None
+            doc["headline"] = lines[1] if len(lines) > 1 else None
+            doc["contact"] = " ".join(lines[2:]) if len(lines) > 2 else None
     role, group = None, None
     for tok in re.finditer(
-            r"\\section\{([^}]*)\}|\\resumeHeading\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}|\\jobProject\{((?:[^{}]|\{[^}]*\})*)\}"
-            r"|\\item\s+(.+)|\\singleItem\{([^}]*)\}\{([^}]*)\}|\\educationHeading\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}",
+            r"\\section\{([^}]*)\}|\\(?:resumeHeading|roleHeading)\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}|\\jobProject\{((?:[^{}]|\{[^}]*\})*)\}"
+            r"|\\item\s+(.+)|\\(?:singleItem|skillRow)\{([^}]*)\}\{([^}]*)\}|\\(?:educationHeading|eduHeading)\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}\{([^}]*)\}",
             src):
         g = tok.groups()
         if g[0] is not None:
@@ -252,9 +258,53 @@ def parse_tex(path: Path) -> dict:
 
 # ---------------------------------------------------------------- PDF
 
+def parse_overfull_log(log_path: Path | None, threshold_pt: float = 1.0) -> list[dict]:
+    """Parse XeLaTeX/LuaLaTeX build .log for Overfull \\hbox margin overflows (> threshold_pt)."""
+    if not log_path or not log_path.exists():
+        return []
+    hits: list[dict] = []
+    txt = log_path.read_text(encoding="utf-8", errors="replace")
+    for m in re.finditer(r"Overfull \\hbox \(([0-9.]+)pt too wide\)[^\n]*", txt):
+        pts = float(m.group(1))
+        if pts > threshold_pt:
+            hits.append({"pt": pts, "line": m.group(0).strip()})
+    return hits
+
+
+def _pymupdf_openresume_text(doc) -> str:
+    """Pure-Python OpenResume-style line grouping via PyMuPDF rawdict non-space glyph gaps (zero Node/Bun)."""
+    page_lines: list[str] = []
+    for page in doc:
+        raw = page.get_text("rawdict")
+        for blk in raw.get("blocks", []):
+            for ln in blk.get("lines", []):
+                glyphs: list[tuple[float, float, str, float]] = []
+                for sp in ln.get("spans", []):
+                    sz = float(sp.get("size", 10.0))
+                    for ch in sp.get("chars", []):
+                        c = ch.get("c", "")
+                        if c and not c.isspace():
+                            x0, _, x1, _ = ch["bbox"]
+                            glyphs.append((x0, x1, c, sz))
+                if not glyphs:
+                    continue
+                glyphs.sort(key=lambda g: g[0])
+                out_chars = [glyphs[0][2]]
+                for i in range(1, len(glyphs)):
+                    px0, px1, _, psz = glyphs[i - 1]
+                    cx0, cx1, cc, csz = glyphs[i]
+                    gap = cx0 - px1
+                    # Calibrated against OpenResume pdf.js spacing threshold (~0.18 * font_size)
+                    if gap >= max(1.4, min(psz, csz) * 0.18):
+                        out_chars.append(" ")
+                    out_chars.append(cc)
+                page_lines.append("".join(out_chars))
+    return "\n".join(page_lines)
+
+
 def pdf_info(pdf: Path) -> dict:
     out = {"extractors": {}, "pages": None, "fonts": [], "math_glyphs": [], "min_font": None, "images": 0,
-           "columns": False, "bullet_lines": []}
+           "columns": False, "bullet_lines": [], "overfull_hboxes": []}
     try:
         import pymupdf as fitz
     except ImportError:
@@ -282,18 +332,23 @@ def pdf_info(pdf: Path) -> dict:
                             if MATH_FONT.search(s["font"]):
                                 for ch in s["text"].strip():
                                     glyphs[(ch, s["font"])] += 1
-            # Two columns: many lines of real text (not right-aligned dates or
-            # places) starting in the right half of the page.
             w = page.rect.width
             right = sum(1 for _, bb, t in lines_all if _ == page.number and bb[0] > w * 0.45 and len(t.strip()) > 45)
             if lefts and right / len(lefts) > 0.2:
                 out["columns"] = True
         out["extractors"]["pymupdf"] = "\n".join(texts)
+        out["extractors"]["pymupdf (OpenResume rawdict)"] = _pymupdf_openresume_text(d)
         out["min_font"] = min((s for s, n in sizes.items() if n > 40), default=None)
         out["font_sizes"] = dict(sizes.most_common(8))
         out["fonts"] = sorted(fonts, key=lambda f: -fonts[f])
         out["math_glyphs"] = [{"char": c, "font": f, "count": n} for (c, f), n in glyphs.most_common()]
         out["lines"] = lines_all
+        d.close()
+    # Optional log check alongside built PDF (build/<app>/resume.log or <pdf>.log)
+    for cand_log in (pdf.with_suffix(".log"), ROOT / "build" / pdf.parent.name / "resume.log"):
+        if cand_log.exists():
+            out["overfull_hboxes"] = parse_overfull_log(cand_log)
+            break
     # pdf.js grouped the way OpenResume's parser groups text (tools/pdfjs/);
     # run `bun install` in tools/pdfjs once to enable it.
     script = ROOT / "tools" / "pdfjs" / "openresume_text.mjs"

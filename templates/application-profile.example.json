@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "note": "Copy to 01-career-facts/application-profile.json (git-ignored) and replace every fictional Alex Example value with your verified personal details.",
+  "candidate": {
+    "legal_first_name": "Alex",
+    "legal_last_name": "Example",
+    "preferred_name": "Alex Example",
+    "email": "alex.example@example.com",
+    "phone": "+00 000 000 0000",
+    "address": {
+      "street": "100 Example Way",
+      "city": "Example City",
+      "region": "Example Province",
+      "postal_code": "A1A 1A1",
+      "country": "Example Country"
+    },
+    "links": {
+      "linkedin": "https://linkedin.com/in/alex-example",
+      "github": "https://github.com/alex-example",
+      "portfolio": "https://alex-example.example.com"
+    }
+  },
+  "employers": [
+    {
+      "legal_entity": "Northwind Logistics Ltd.",
+      "display_name": "Northwind Logistics",
+      "title": "Senior Software Engineer",
+      "location": "Example City",
+      "start_date": "2022-03",
+      "end_date": "Present",
+      "current": true,
+      "certified_summary": "Built and operated Java 21 / Spring Boot order-routing and settlement APIs processing 180K daily transactions, introduced automated reconciliation that cut weekly exception handling by 65%, and maintained PostgreSQL schemas and Redis caching layers.",
+      "fact_ids": ["F-001", "F-002"]
+    },
+    {
+      "legal_entity": "Contoso Retail Technologies Inc.",
+      "display_name": "Contoso Retail",
+      "title": "Software Engineer",
+      "location": "Example City",
+      "start_date": "2019-06",
+      "end_date": "2022-02",
+      "current": false,
+      "certified_summary": "Developed inventory sync microservices and customer-facing REST APIs, migrated batch reporting jobs to scheduled Spring Boot workers, and partnered with QA to lift automated integration test coverage from 42% to 84%.",
+      "fact_ids": ["F-003"]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Example Institute of Technology",
+      "degree": "Bachelor of Science",
+      "field_of_study": "Computer Science",
+      "start_date": "2015-09",
+      "end_date": "2019-05",
+      "location": "Example City"
+    }
+  ],
+  "languages": [
+    {
+      "language": "English",
+      "proficiency": "Fluent",
+      "certified": true
+    }
+  ],
+  "skill_names": [
+    "Java",
+    "Spring Boot",
+    "PostgreSQL",
+    "Redis",
+    "Docker",
+    "REST APIs",
+    "Git",
+    "CI/CD"
+  ],
+  "questions": {
+    "authorized_to_work": {
+      "owner": "user",
+      "value": "VERIFY_PER_COUNTRY",
+      "note": "Always confirm work authorization status per target country before submitting."
+    },
+    "require_sponsorship": {
+      "owner": "user",
+      "value": "VERIFY_PER_COUNTRY",
+      "note": "Always confirm whether you now or in the future require sponsorship for this country."
+    },
+    "notice_period": {
+      "owner": "user",
+      "value": "4 weeks"
+    },
+    "salary_expectation": {
+      "owner": "user",
+      "value": "Open / aligned with market band for level"
+    },
+    "relocation": {
+      "owner": "user",
+      "value": "Yes, open to relocation"
+    },
+    "worked_here_before": {
+      "owner": "user",
+      "value": "No"
+    },
+    "non_compete": {
+      "owner": "user",
+      "value": "No"
+    },
+    "how_did_you_hear": {
+      "owner": "assistant-draft",
+      "value": "Company Career Site"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Fictional starter portfolio & Twin Lab registry for `tools/atlas.py --repos` and `tools/dashboard.py`.
+# Copy to `09-dashboard/portfolio.toml` (git-ignored) to track your real repos & laptop-only backup alerts.
+
+[[repo]]
+id = "lab-k8s-twin"
+name = "Kubernetes Shipment Ingestion Twin Lab"
+kind = "twin-lab"
+path = "04-playbooks/labs/k8s-twin"
+skills_unlocked = ["Kubernetes", "Helm", "Docker"]
+closes_debt = ["D-01"]
+expected_remote = true
+notes = "2-4 hour Twin Lab graduating Kubernetes from [RETRO-ARCH] to [LAB]."
+
+[[repo]]
+id = "repo-example-portfolio"
+name = "personal-portfolio (Next.js + TypeScript)"
+kind = "portfolio"
+path = "~/dev/example-portfolio"
+skills_unlocked = ["TypeScript", "React", "Next.js"]
+closes_debt = []
+expected_remote = true
+notes = "Public portfolio repository."
