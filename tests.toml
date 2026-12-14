@@ -1,0 +1,67 @@
+version = 1
+full_budget_s = 300
+
+# The checks AGENTS.md "Making a change" step 5 names. CI runs only a secret scan,
+# so these run locally. tools/privacy_check.py is left out on purpose: it reads the
+# personal folders, which a clean worktree of a commit does not have.
+
+[[target]]
+id = "python-tests"
+run = ["{python}", "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."]
+inputs = "all"
+tests = ["tests/test_*.py"]
+
+[[target]]
+id = "atlas"
+kind = "cases"
+run = ["{python}", "-B", "tools/atlas.py", "--check"]
+inputs = "all"
+
+[[target]]
+id = "sysdesign"
+kind = "cases"
+run = ["{python}", "-B", "tools/sysdesign.py", "check"]
+inputs = "all"
+
+[[target]]
+id = "lesson-decks"
+kind = "cases"
+run = ["{python}", "-B", "tools/lesson_deck.py", "check"]
+inputs = "all"
+
+# The job-board CLI tests run with `bun test` and need no install and no network.
+# suite runs every command from the repo root, so each target names its tests folder
+# (a filter starting with ./).
+
+[[target]]
+id = "cli-ats-boards"
+run = ["bun", "test", "--timeout", "120000", "./.agents/skills/ats-boards-search/cli/tests/"]
+inputs = "all"
+tests = [".agents/skills/ats-boards-search/cli/tests/*.test.ts"]
+
+[[target]]
+id = "cli-freehire"
+run = ["bun", "test", "--timeout", "30000", "./.agents/skills/freehire-search/cli/tests/"]
+inputs = "all"
+tests = [".agents/skills/freehire-search/cli/tests/*.test.ts"]
+
+[[target]]
+id = "cli-jobspy"
+run = ["bun", "test", "--timeout", "180000", "./.agents/skills/jobspy-search/cli/tests/"]
+inputs = "all"
+tests = [".agents/skills/jobspy-search/cli/tests/*.test.ts"]
+
+[[target]]
+id = "cli-linkedin"
+run = ["bun", "test", "--timeout", "30000", "./.agents/skills/linkedin-search/cli/tests/"]
+inputs = "all"
+tests = [".agents/skills/linkedin-search/cli/tests/*.test.ts"]
+
+# Manual: its source imports playwright-core, which `bun install` in that folder
+# provides and a fresh worktree lacks, so its tests error here without an install.
+[[target]]
+id = "cli-browser-careers"
+where = "manual"
+run = ["bun", "test", "--timeout", "120000", "./.agents/skills/browser-careers-search/cli/tests/"]
+inputs = "all"
+tests = [".agents/skills/browser-careers-search/cli/tests/*.test.ts"]
